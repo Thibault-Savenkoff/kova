@@ -1,0 +1,580 @@
+// The course: chapters of lessons, each written once for both languages.
+// Every `solution` is run by `npm run build` (scripts/check-lessons.mjs) through the real compiler, and
+// must print exactly `expect`: a change of the language that breaks a lesson fails the build.
+//
+// Text: a string is a paragraph (`code` and **bold** are understood); `{ code: "…" }` is a code block.
+// `starter` is what the learner sees; `solution` is revealed on demand.
+
+const T = (en, fr) => ({ en, fr });
+
+export const chapters = [
+  {
+    id: 'first',
+    title: T('First steps', 'Premiers pas'),
+    blurb: T('Make the computer say something, and learn to read what it says back.', 'Faire parler l’ordinateur, et apprendre à lire ce qu’il répond.'),
+    lessons: [
+      {
+        id: 'hello',
+        title: T('Hello, Kova', 'Bonjour, Kova'),
+        text: {
+          en: [
+            'Every Kova program starts in `fn main`: the function the computer runs first. Between its braces, you write instructions, one per line.',
+            '`print` shows a text on the screen. A text is written between double quotes.',
+            { code: 'fn main {\n    print("Hello, world!")\n}' },
+          ],
+          fr: [
+            'Tout programme Kova commence dans `fn main` : la fonction que l’ordinateur exécute en premier. Entre ses accolades, on écrit des instructions, une par ligne.',
+            '`print` affiche un texte à l’écran. Un texte s’écrit entre guillemets.',
+            { code: 'fn main {\n    print("Hello, world!")\n}' },
+          ],
+        },
+        task: T('Make the program print `Hello, Kova!`', 'Fais afficher `Hello, Kova!` au programme.'),
+        starter: 'fn main {\n    // write your line here\n}\n',
+        solution: 'fn main {\n    print("Hello, Kova!")\n}\n',
+        expect: 'Hello, Kova!',
+        hints: [
+          T('Inside the braces, call `print` with the text between parentheses.', 'Dans les accolades, appelle `print` avec le texte entre parenthèses.'),
+          T('Write `print("Hello, Kova!")`. The quotes belong to the text.', 'Écris `print("Hello, Kova!")`. Les guillemets font partie de l’écriture du texte.'),
+        ],
+      },
+      {
+        id: 'lines',
+        title: T('Several lines, some arithmetic', 'Plusieurs lignes, un peu de calcul'),
+        text: {
+          en: [
+            'A program runs its lines from top to bottom. Each `print` writes one line.',
+            'Kova also computes: `+ - * /` work as in school, and what you print can be a calculation instead of a text.',
+            { code: 'fn main {\n    print("Ada")\n    print(6 * 7)\n}' },
+          ],
+          fr: [
+            'Un programme exécute ses lignes de haut en bas. Chaque `print` écrit une ligne.',
+            'Kova calcule aussi : `+ - * /` fonctionnent comme à l’école, et ce qu’on affiche peut être un calcul plutôt qu’un texte.',
+            { code: 'fn main {\n    print("Ada")\n    print(6 * 7)\n}' },
+          ],
+        },
+        task: T('Print the answer to everything: first the text `The answer`, then the result of `6 * 7`.', 'Affiche d’abord le texte `The answer`, puis le résultat de `6 * 7`.'),
+        starter: 'fn main {\n    \n}\n',
+        solution: 'fn main {\n    print("The answer")\n    print(6 * 7)\n}\n',
+        expect: 'The answer\n42',
+        hints: [
+          T('Two `print` lines, one under the other.', 'Deux lignes `print`, l’une sous l’autre.'),
+          T('A calculation is not between quotes: `print(6 * 7)`.', 'Un calcul ne s’écrit pas entre guillemets : `print(6 * 7)`.'),
+        ],
+      },
+      {
+        id: 'error',
+        title: T('Reading an error', 'Lire une erreur'),
+        text: {
+          en: [
+            'Errors are normal, and Kova’s are written to help. Press **Run** on this program and read what comes back: it says what is wrong, shows the exact place, and often tells you what to write.',
+            'Kova asks you to **write the type** of every variable, here `Int` for whole numbers. Types are the most useful thing to know about a name, so they are written where the name is born.',
+            { code: 'let price: Int := 5' },
+          ],
+          fr: [
+            'Les erreurs sont normales, et celles de Kova sont écrites pour aider. Appuie sur **Exécuter** et lis la réponse : elle dit ce qui ne va pas, montre l’endroit exact, et dit souvent quoi écrire.',
+            'Kova demande d’**écrire le type** de chaque variable, ici `Int` pour les nombres entiers. Le type est ce qu’il y a de plus utile à savoir sur un nom : on l’écrit là où le nom naît.',
+            { code: 'let price: Int := 5' },
+          ],
+        },
+        task: T('Fix the program so that it prints `5`. The error tells you what to write.', 'Corrige le programme pour qu’il affiche `5`. L’erreur te dit quoi écrire.'),
+        starter: 'fn main {\n    let x := 5\n    print(x)\n}\n',
+        solution: 'fn main {\n    let x: Int := 5\n    print(x)\n}\n',
+        expect: '5',
+        hints: [
+          T('Look at the line `= help:` in the error: it gives the fix.', 'Regarde la ligne `= aide :` de l’erreur : elle donne la correction.'),
+          T('After the name, add a colon and the type: `let x: Int := 5`.', 'Après le nom, ajoute deux-points et le type : `let x: Int := 5`.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'values',
+    title: T('Values and variables', 'Valeurs et variables'),
+    blurb: T('Name things, change them, and keep numbers and texts apart.', 'Donner des noms, modifier, et ne pas mélanger nombres et textes.'),
+    lessons: [
+      {
+        id: 'let-var',
+        title: T('let and var', 'let et var'),
+        text: {
+          en: [
+            'A variable is a name for a value. `let` makes one that never changes. `var` makes one that may change.',
+            'Two signs, never confused: `:=` **gives** a value, `=` **compares** two values. (There is no `==` in Kova: one less way to make a classic mistake.)',
+            { code: 'fn main {\n    let name: String := "Ada"\n    var age: Int := 36\n    age := age + 1\n    print("{name} is {age}")\n}' },
+            'Between braces inside a text, `{age}` is replaced by the value: it is called interpolation.',
+          ],
+          fr: [
+            'Une variable est un nom donné à une valeur. `let` en fait une qui ne change jamais. `var`, une qui peut changer.',
+            'Deux signes qu’on ne confond jamais : `:=` **donne** une valeur, `=` **compare** deux valeurs. (Il n’y a pas de `==` en Kova : une façon de moins de faire une erreur classique.)',
+            { code: 'fn main {\n    let name: String := "Ada"\n    var age: Int := 36\n    age := age + 1\n    print("{name} is {age}")\n}' },
+            'Dans un texte, `{age}` entre accolades est remplacé par la valeur : c’est l’interpolation.',
+          ],
+        },
+        task: T('`points` starts at 10. Add 5 to it with `+=`, then print `Points: 15` using interpolation.', '`points` vaut 10 au départ. Ajoute 5 avec `+=`, puis affiche `Points: 15` avec l’interpolation.'),
+        starter: 'fn main {\n    var points: Int := 10\n    \n}\n',
+        solution: 'fn main {\n    var points: Int := 10\n    points += 5\n    print("Points: {points}")\n}\n',
+        expect: 'Points: 15',
+        hints: [
+          T('`points += 5` is the short way to write `points := points + 5`.', '`points += 5` est la forme courte de `points := points + 5`.'),
+          T('Then `print("Points: {points}")`.', 'Puis `print("Points: {points}")`.'),
+        ],
+      },
+      {
+        id: 'numbers',
+        title: T('Whole numbers and decimals', 'Entiers et décimaux'),
+        text: {
+          en: [
+            '`Int` is for whole numbers, `Float` for numbers with a fraction. They never mix by themselves: `7 / 2` between two `Int`s is `3`, the fraction is cut.',
+            'To compute with decimals, convert on purpose with `.to_float`. A number written directly in the code (`2.0`) is already a `Float`.',
+            { code: 'fn main {\n    print(7 / 2)\n    let n: Int := 7\n    print(n.to_float / 2.0)\n}' },
+          ],
+          fr: [
+            '`Int` sert aux nombres entiers, `Float` aux nombres à virgule. Ils ne se mélangent jamais tout seuls : `7 / 2` entre deux `Int` vaut `3`, la fraction est coupée.',
+            'Pour calculer avec des décimaux, on convertit exprès avec `.to_float`. Un nombre écrit directement (`2.0`) est déjà un `Float`.',
+            { code: 'fn main {\n    print(7 / 2)\n    let n: Int := 7\n    print(n.to_float / 2.0)\n}' },
+          ],
+        },
+        task: T('Compute the average of `a` and `b` as a `Float` and print it. It must be `4.5`.', 'Calcule la moyenne de `a` et `b` en `Float` et affiche-la. Elle doit valoir `4.5`.'),
+        starter: 'fn main {\n    let a: Int := 7\n    let b: Int := 2\n    let average: Float := 0.0\n    print(average)\n}\n',
+        solution: 'fn main {\n    let a: Int := 7\n    let b: Int := 2\n    let average: Float := (a.to_float + b.to_float) / 2.0\n    print(average)\n}\n',
+        expect: '4.5',
+        hints: [
+          T('Convert both numbers: `a.to_float` and `b.to_float`.', 'Convertis les deux nombres : `a.to_float` et `b.to_float`.'),
+          T('Add them in parentheses, then divide by `2.0`.', 'Additionne-les entre parenthèses, puis divise par `2.0`.'),
+        ],
+      },
+      {
+        id: 'texts',
+        title: T('Working with texts', 'Travailler avec les textes'),
+        text: {
+          en: [
+            'A text (`String`) has **methods**: actions written after a dot. `"kova".to_upper` gives `"KOVA"`. Methods that need nothing extra are written without parentheses.',
+            'You can chain them: `name.trim.to_upper` removes the spaces around, then changes the case.',
+            { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
+          ],
+          fr: [
+            'Un texte (`String`) a des **méthodes** : des actions écrites après un point. `"kova".to_upper` donne `"KOVA"`. Une méthode qui n’a besoin de rien s’écrit sans parenthèses.',
+            'On peut les enchaîner : `name.trim.to_upper` retire les espaces autour, puis change la casse.',
+            { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
+          ],
+        },
+        task: T('Print `city` in capitals, then its number of characters.', 'Affiche `city` en majuscules, puis son nombre de caractères.'),
+        starter: 'fn main {\n    let city: String := "Montpellier"\n    \n}\n',
+        solution: 'fn main {\n    let city: String := "Montpellier"\n    print(city.to_upper)\n    print(city.length)\n}\n',
+        expect: 'MONTPELLIER\n11',
+        hints: [
+          T('Two methods: `to_upper` and `length`.', 'Deux méthodes : `to_upper` et `length`.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'decisions',
+    title: T('Making decisions', 'Prendre des décisions'),
+    blurb: T('Programs choose. Learn if, comparisons and match.', 'Un programme choisit. Découvre if, les comparaisons et match.'),
+    lessons: [
+      {
+        id: 'if',
+        title: T('if and else', 'if et else'),
+        text: {
+          en: [
+            '`if` runs a block only when its condition is true. Add `else if` and `else` for the other cases. Conditions use `=` to compare, `<`, `>`, `<=`, `>=`, `!=`, and `&&` (and), `||` (or), `!` (not).',
+            { code: 'fn main {\n    let temperature: Int := 23\n    if temperature > 30 {\n        print("hot")\n    } else if temperature > 15 {\n        print("mild")\n    } else {\n        print("cold")\n    }\n}' },
+          ],
+          fr: [
+            '`if` exécute un bloc seulement quand sa condition est vraie. Ajoute `else if` et `else` pour les autres cas. Les conditions comparent avec `=`, `<`, `>`, `<=`, `>=`, `!=`, et combinent avec `&&` (et), `||` (ou), `!` (non).',
+            { code: 'fn main {\n    let temperature: Int := 23\n    if temperature > 30 {\n        print("hot")\n    } else if temperature > 15 {\n        print("mild")\n    } else {\n        print("cold")\n    }\n}' },
+          ],
+        },
+        task: T('Print `adult` if `age` is 18 or more, `teen` if it is 13 or more, and `child` otherwise. With `age` at 15, the program must print `teen`.', 'Affiche `adult` si `age` vaut 18 ou plus, `teen` à partir de 13, et `child` sinon. Avec `age` à 15, le programme doit afficher `teen`.'),
+        starter: 'fn main {\n    let age: Int := 15\n    \n}\n',
+        solution: 'fn main {\n    let age: Int := 15\n    if age >= 18 {\n        print("adult")\n    } else if age >= 13 {\n        print("teen")\n    } else {\n        print("child")\n    }\n}\n',
+        expect: 'teen',
+        hints: [
+          T('Start with the highest limit: `if age >= 18 { … }`.', 'Commence par la limite la plus haute : `if age >= 18 { … }`.'),
+          T('Then `else if age >= 13 { … }`, and finally `else { … }`.', 'Puis `else if age >= 13 { … }`, et enfin `else { … }`.'),
+        ],
+      },
+      {
+        id: 'if-value',
+        title: T('if that gives a value', 'if qui donne une valeur'),
+        text: {
+          en: [
+            'In Kova, `if` can be a **value**: `if score >= 50 { "pass" } else { "fail" }` is itself a text, so it can be stored in a variable. Both branches must give the same type.',
+            { code: 'fn main {\n    let score: Int := 62\n    let verdict: String := if score >= 50 { "pass" } else { "fail" }\n    print(verdict)\n}' },
+          ],
+          fr: [
+            'En Kova, `if` peut être une **valeur** : `if score >= 50 { "pass" } else { "fail" }` est lui-même un texte, qu’on peut ranger dans une variable. Les deux branches donnent le même type.',
+            { code: 'fn main {\n    let score: Int := 62\n    let verdict: String := if score >= 50 { "pass" } else { "fail" }\n    print(verdict)\n}' },
+          ],
+        },
+        task: T('`n` is 7. Store `even` or `odd` in `kind` with an `if` value (the rest of a division by 2 is `n % 2`), then print `7 is odd`.', '`n` vaut 7. Range `even` ou `odd` dans `kind` avec un `if` valeur (le reste d’une division par 2 est `n % 2`), puis affiche `7 is odd`.'),
+        starter: 'fn main {\n    let n: Int := 7\n    let kind: String := ""\n    print("{n} is {kind}")\n}\n',
+        solution: 'fn main {\n    let n: Int := 7\n    let kind: String := if n % 2 = 0 { "even" } else { "odd" }\n    print("{n} is {kind}")\n}\n',
+        expect: '7 is odd',
+        hints: [
+          T('An even number leaves `0` when divided by 2: test `n % 2 = 0`.', 'Un nombre pair laisse `0` dans la division par 2 : teste `n % 2 = 0`.'),
+        ],
+      },
+      {
+        id: 'match',
+        title: T('match: one value, many cases', 'match : une valeur, plusieurs cas'),
+        text: {
+          en: [
+            '`match` compares a value with several patterns and runs the first that fits. A pattern can be a value (`0`), a range (`1..=9`), several values (`10, 20`) or `_` for all the others.',
+            { code: 'fn size(n: Int) -> String {\n    return match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n}' },
+            'This is also a **function**: `fn size(n: Int) -> String` takes an `Int` and gives back a `String`. You will write your own soon.',
+          ],
+          fr: [
+            '`match` compare une valeur à plusieurs motifs et exécute le premier qui convient. Un motif peut être une valeur (`0`), un intervalle (`1..=9`), plusieurs valeurs (`10, 20`) ou `_` pour tous les autres.',
+            { code: 'fn size(n: Int) -> String {\n    return match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n}' },
+            'C’est aussi une **fonction** : `fn size(n: Int) -> String` prend un `Int` et rend un `String`. Tu vas bientôt écrire les tiennes.',
+          ],
+        },
+        task: T('Complete `grade` so that 90 or more is `A`, 80 to 89 is `B`, 70 to 79 is `C`, and anything else is `F`. The program prints the grades of 95, 83, 71 and 40.', 'Complète `grade` : 90 ou plus donne `A`, 80 à 89 `B`, 70 à 79 `C`, et le reste `F`. Le programme affiche les notes de 95, 83, 71 et 40.'),
+        starter: 'fn grade(score: Int) -> String {\n    return match score {\n        _ => "F"\n    }\n}\n\nfn main {\n    print(grade(95))\n    print(grade(83))\n    print(grade(71))\n    print(grade(40))\n}\n',
+        solution: 'fn grade(score: Int) -> String {\n    return match score {\n        90..=100 => "A"\n        80..=89 => "B"\n        70..=79 => "C"\n        _ => "F"\n    }\n}\n\nfn main {\n    print(grade(95))\n    print(grade(83))\n    print(grade(71))\n    print(grade(40))\n}\n',
+        expect: 'A\nB\nC\nF',
+        hints: [
+          T('A range with its end included is written `90..=100`.', 'Un intervalle fin comprise s’écrit `90..=100`.'),
+          T('Add one line per grade before `_ => "F"`: the first pattern that fits wins.', 'Ajoute une ligne par note avant `_ => "F"` : le premier motif qui convient gagne.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'loops',
+    title: T('Repeating', 'Répéter'),
+    blurb: T('Let the computer do the boring part, a thousand times.', 'Laisser l’ordinateur faire la partie ennuyeuse, mille fois.'),
+    lessons: [
+      {
+        id: 'while',
+        title: T('while', 'while'),
+        text: {
+          en: [
+            '`while` repeats its block as long as its condition is true. Something in the block must eventually make the condition false, or the program never ends (the playground stops it after a few seconds).',
+            { code: 'fn main {\n    var n: Int := 1\n    while n < 100 {\n        n := n * 3\n    }\n    print(n)\n}' },
+          ],
+          fr: [
+            '`while` répète son bloc tant que sa condition est vraie. Quelque chose dans le bloc doit finir par la rendre fausse, sinon le programme ne s’arrête jamais (ici, il est coupé au bout de quelques secondes).',
+            { code: 'fn main {\n    var n: Int := 1\n    while n < 100 {\n        n := n * 3\n    }\n    print(n)\n}' },
+          ],
+        },
+        task: T('Start with 1 coin and double it each day until you have at least 1000. Print how many days it takes (`10`).', 'Pars d’une pièce et double-la chaque jour jusqu’à en avoir au moins 1000. Affiche le nombre de jours (`10`).'),
+        starter: 'fn main {\n    var coins: Int := 1\n    var days: Int := 0\n    \n    print(days)\n}\n',
+        solution: 'fn main {\n    var coins: Int := 1\n    var days: Int := 0\n    while coins < 1000 {\n        coins := coins * 2\n        days += 1\n    }\n    print(days)\n}\n',
+        expect: '10',
+        hints: [
+          T('Keep going `while coins < 1000`.', 'Continue `while coins < 1000`.'),
+          T('Inside: double `coins`, and add 1 to `days`.', 'Dedans : double `coins`, et ajoute 1 à `days`.'),
+        ],
+      },
+      {
+        id: 'for',
+        title: T('for and ranges', 'for et les intervalles'),
+        text: {
+          en: [
+            '`for i in 1..=5` goes through the numbers 1 to 5. `..` stops before the end (`0..3` is 0, 1, 2), `..=` includes it. `step` jumps: `0..10 step 3`.',
+            { code: 'fn main {\n    var total: Int := 0\n    for i in 1..=4 {\n        total += i\n    }\n    print(total)\n}' },
+            '`for` also walks through a list: `for name in ["Ada", "Alan"] { … }`.',
+          ],
+          fr: [
+            '`for i in 1..=5` parcourt les nombres de 1 à 5. `..` s’arrête avant la fin (`0..3` donne 0, 1, 2), `..=` l’inclut. `step` saute : `0..10 step 3`.',
+            { code: 'fn main {\n    var total: Int := 0\n    for i in 1..=4 {\n        total += i\n    }\n    print(total)\n}' },
+            '`for` parcourt aussi une liste : `for name in ["Ada", "Alan"] { … }`.',
+          ],
+        },
+        task: T('Add up all the numbers from 1 to 100. The answer is `5050`: the young Gauss found it in seconds.', 'Additionne tous les nombres de 1 à 100. La réponse est `5050` : le jeune Gauss l’a trouvée en quelques secondes.'),
+        starter: 'fn main {\n    var total: Int := 0\n    \n    print(total)\n}\n',
+        solution: 'fn main {\n    var total: Int := 0\n    for i in 1..=100 {\n        total += i\n    }\n    print(total)\n}\n',
+        expect: '5050',
+        hints: [
+          T('`for i in 1..=100 { … }` and add `i` to `total` inside.', '`for i in 1..=100 { … }` et ajoute `i` à `total` dedans.'),
+        ],
+      },
+      {
+        id: 'fizzbuzz',
+        title: T('Challenge: FizzBuzz', 'Défi : FizzBuzz'),
+        text: {
+          en: [
+            'A classic. Combine `for`, `if` and the remainder `%`. `i % 3 = 0` is true when `i` is a multiple of 3.',
+            'Test the combined case first: a number that is a multiple of both 3 and 5 must not fall into the single cases.',
+          ],
+          fr: [
+            'Un classique. Combine `for`, `if` et le reste `%`. `i % 3 = 0` est vrai quand `i` est un multiple de 3.',
+            'Teste d’abord le cas combiné : un multiple de 3 et de 5 ne doit pas tomber dans les cas simples.',
+          ],
+        },
+        task: T('For the numbers 1 to 15, print `FizzBuzz` for multiples of 3 and 5, `Fizz` for multiples of 3, `Buzz` for multiples of 5, and the number itself otherwise.', 'Pour les nombres de 1 à 15, affiche `FizzBuzz` pour les multiples de 3 et de 5, `Fizz` pour ceux de 3, `Buzz` pour ceux de 5, et le nombre sinon.'),
+        starter: 'fn main {\n    for i in 1..=15 {\n        \n    }\n}\n',
+        solution: 'fn main {\n    for i in 1..=15 {\n        if i % 15 = 0 {\n            print("FizzBuzz")\n        } else if i % 3 = 0 {\n            print("Fizz")\n        } else if i % 5 = 0 {\n            print("Buzz")\n        } else {\n            print(i)\n        }\n    }\n}\n',
+        expect: '1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz',
+        hints: [
+          T('Check `i % 15 = 0` first: a multiple of 15 is a multiple of 3 and of 5.', 'Vérifie d’abord `i % 15 = 0` : un multiple de 15 est multiple de 3 et de 5.'),
+          T('Then `else if i % 3 = 0`, `else if i % 5 = 0`, and `else { print(i) }`.', 'Puis `else if i % 3 = 0`, `else if i % 5 = 0`, et `else { print(i) }`.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'functions',
+    title: T('Functions', 'Fonctions'),
+    blurb: T('Give a name to a piece of work, and use it again.', 'Donner un nom à un morceau de travail, et le réutiliser.'),
+    lessons: [
+      {
+        id: 'fn',
+        title: T('Writing a function', 'Écrire une fonction'),
+        text: {
+          en: [
+            'A function groups instructions under a name. Its **parameters** are written with their type, and `-> Type` says what it gives back with `return`.',
+            { code: 'fn square(x: Int) -> Int {\n    return x * x\n}\n\nfn main {\n    print(square(12))\n}' },
+            'A function that gives nothing back has no `->`.',
+          ],
+          fr: [
+            'Une fonction regroupe des instructions sous un nom. Ses **paramètres** s’écrivent avec leur type, et `-> Type` dit ce qu’elle rend avec `return`.',
+            { code: 'fn square(x: Int) -> Int {\n    return x * x\n}\n\nfn main {\n    print(square(12))\n}' },
+            'Une fonction qui ne rend rien n’a pas de `->`.',
+          ],
+        },
+        task: T('Write `fn is_even(n: Int) -> Bool` that tells whether `n` is even. The program prints `true` then `false`.', 'Écris `fn is_even(n: Int) -> Bool` qui dit si `n` est pair. Le programme affiche `true` puis `false`.'),
+        starter: 'fn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
+        solution: 'fn is_even(n: Int) -> Bool {\n    return n % 2 = 0\n}\n\nfn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
+        expect: 'true\nfalse',
+        hints: [
+          T('Write the function above `main`: `fn is_even(n: Int) -> Bool { … }`.', 'Écris la fonction au-dessus de `main` : `fn is_even(n: Int) -> Bool { … }`.'),
+          T('A comparison is already a `Bool`: `return n % 2 = 0`.', 'Une comparaison est déjà un `Bool` : `return n % 2 = 0`.'),
+        ],
+      },
+      {
+        id: 'recursion',
+        title: T('A function that calls itself', 'Une fonction qui s’appelle'),
+        text: {
+          en: [
+            'A function may call itself: this is **recursion**. It always needs a case that stops. The factorial of 5 is `5 × 4 × 3 × 2 × 1`, which is `5 × factorial of 4`; the factorial of 0 is 1.',
+            { code: 'fn countdown(n: Int) {\n    if n = 0 {\n        print("go!")\n        return\n    }\n    print(n)\n    countdown(n - 1)\n}' },
+            'In this playground the calls may nest a few hundred deep; a program built with `kova build` goes much further.',
+          ],
+          fr: [
+            'Une fonction peut s’appeler elle-même : c’est la **récursivité**. Il faut toujours un cas qui s’arrête. La factorielle de 5 vaut `5 × 4 × 3 × 2 × 1`, soit `5 × la factorielle de 4` ; la factorielle de 0 vaut 1.',
+            { code: 'fn countdown(n: Int) {\n    if n = 0 {\n        print("go!")\n        return\n    }\n    print(n)\n    countdown(n - 1)\n}' },
+            'Dans ce terrain de jeu, les appels peuvent s’imbriquer sur quelques centaines de niveaux ; un programme construit avec `kova build` va bien plus loin.',
+          ],
+        },
+        task: T('Complete `factorial` and print the factorial of 10 (`3628800`).', 'Complète `factorial` et affiche la factorielle de 10 (`3628800`).'),
+        starter: 'fn factorial(n: Int) -> Int {\n    if n = 0 {\n        return 1\n    }\n    return 0\n}\n\nfn main {\n    print(factorial(10))\n}\n',
+        solution: 'fn factorial(n: Int) -> Int {\n    if n = 0 {\n        return 1\n    }\n    return n * factorial(n - 1)\n}\n\nfn main {\n    print(factorial(10))\n}\n',
+        expect: '3628800',
+        hints: [
+          T('The last line should multiply `n` by something.', 'La dernière ligne doit multiplier `n` par quelque chose.'),
+          T('That something is the factorial of `n - 1`.', 'Ce quelque chose est la factorielle de `n - 1`.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'collections',
+    title: T('Collections', 'Collections'),
+    blurb: T('Lists, and how to transform them in one line.', 'Les listes, et comment les transformer en une ligne.'),
+    lessons: [
+      {
+        id: 'list',
+        title: T('Lists', 'Les listes'),
+        text: {
+          en: [
+            'A `List<Int>` holds several `Int`s in order. `[1, 2, 3]` writes one, `l[0]` reads the first element (counting starts at 0), `l.add(x)` adds one at the end, `l.length` counts.',
+            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores.sorted)\n    print(scores.length)\n}' },
+          ],
+          fr: [
+            'Une `List<Int>` contient plusieurs `Int` dans l’ordre. `[1, 2, 3]` en écrit une, `l[0]` lit le premier élément (on compte à partir de 0), `l.add(x)` en ajoute un à la fin, `l.length` compte.',
+            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores.sorted)\n    print(scores.length)\n}' },
+          ],
+        },
+        task: T('Add the numbers 30 and 10 to `temperatures`, then print the list sorted: `[10, 14, 20, 30]`.', 'Ajoute les nombres 30 et 10 à `temperatures`, puis affiche la liste triée : `[10, 14, 20, 30]`.'),
+        starter: 'fn main {\n    var temperatures: List<Int> := [20, 14]\n    \n}\n',
+        solution: 'fn main {\n    var temperatures: List<Int> := [20, 14]\n    temperatures.add(30)\n    temperatures.add(10)\n    print(temperatures.sorted)\n}\n',
+        expect: '[10, 14, 20, 30]',
+        hints: [
+          T('`temperatures.add(30)`, then the same with 10.', '`temperatures.add(30)`, puis pareil avec 10.'),
+          T('`print(temperatures.sorted)` prints a sorted copy.', '`print(temperatures.sorted)` affiche une copie triée.'),
+        ],
+      },
+      {
+        id: 'blocks',
+        title: T('map, filter, fold', 'map, filter, fold'),
+        text: {
+          en: [
+            'Instead of a loop, a list can transform itself with a **block**: a little function written in braces. `l.map { x: Int => x * 2 }` doubles each element, `l.filter { x: Int => x > 2 }` keeps some, `l.fold(0) { sum: Int, x: Int => sum + x }` folds everything into one value.',
+            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x * x })\n    print(l.filter { x: Int => x % 2 = 0 })\n}' },
+          ],
+          fr: [
+            'Plutôt qu’une boucle, une liste peut se transformer avec un **bloc** : une petite fonction écrite entre accolades. `l.map { x: Int => x * 2 }` double chaque élément, `l.filter { x: Int => x > 2 }` en garde certains, `l.fold(0) { sum: Int, x: Int => sum + x }` replie tout en une seule valeur.',
+            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x * x })\n    print(l.filter { x: Int => x % 2 = 0 })\n}' },
+          ],
+        },
+        task: T('From `numbers`, keep the even ones, square them, and print the list `[4, 16, 36]`.', 'À partir de `numbers`, garde les pairs, mets-les au carré, et affiche la liste `[4, 16, 36]`.'),
+        starter: 'fn main {\n    let numbers: List<Int> := [1, 2, 3, 4, 5, 6]\n    \n}\n',
+        solution: 'fn main {\n    let numbers: List<Int> := [1, 2, 3, 4, 5, 6]\n    let squares: List<Int> := numbers.filter { x: Int => x % 2 = 0 }.map { x: Int => x * x }\n    print(squares)\n}\n',
+        expect: '[4, 16, 36]',
+        hints: [
+          T('First `filter` with `x % 2 = 0`.', 'D’abord `filter` avec `x % 2 = 0`.'),
+          T('Chain `.map { x: Int => x * x }` right after.', 'Enchaîne `.map { x: Int => x * x }` juste après.'),
+        ],
+      },
+      {
+        id: 'map',
+        title: T('Maps: counting words', 'Les Map : compter des mots'),
+        text: {
+          en: [
+            'A `Map<String, Int>` associates keys to values. `m["Ana"]` reads one; if the key is missing the answer is `none` (nothing). `m["Ana"] := 31` writes one.',
+            '`match` tells the two cases apart: `none` when absent, or a name for the value when present.',
+            { code: 'fn main {\n    var ages: Map<String, Int> := ["Ana" := 31]\n    ages["Bo"] := 25\n    match ages["Cy"] {\n        none => print("unknown")\n        n => print(n)\n    }\n}' },
+          ],
+          fr: [
+            'Une `Map<String, Int>` associe des clés à des valeurs. `m["Ana"]` en lit une ; si la clé manque, la réponse est `none` (rien). `m["Ana"] := 31` en écrit une.',
+            '`match` distingue les deux cas : `none` quand elle manque, ou un nom pour la valeur quand elle existe.',
+            { code: 'fn main {\n    var ages: Map<String, Int> := ["Ana" := 31]\n    ages["Bo"] := 25\n    match ages["Cy"] {\n        none => print("unknown")\n        n => print(n)\n    }\n}' },
+          ],
+        },
+        task: T('Count how many times each word appears in `text` and print the map: `["the" := 3, "cat" := 1, "and" := 2, "dog" := 1, "bird" := 1]`.', 'Compte combien de fois chaque mot apparaît dans `text` et affiche la map : `["the" := 3, "cat" := 1, "and" := 2, "dog" := 1, "bird" := 1]`.'),
+        starter: 'fn main {\n    let text: String := "the cat and the dog and the bird"\n    var counts: Map<String, Int> := []\n    for w in text.words {\n        \n    }\n    print(counts)\n}\n',
+        solution: 'fn main {\n    let text: String := "the cat and the dog and the bird"\n    var counts: Map<String, Int> := []\n    for w in text.words {\n        match counts[w] {\n            none => counts[w] := 1\n            n => counts[w] := n + 1\n        }\n    }\n    print(counts)\n}\n',
+        expect: '["the" := 3, "cat" := 1, "and" := 2, "dog" := 1, "bird" := 1]',
+        hints: [
+          T('For each word, `match counts[w]`: it is `none` the first time.', 'Pour chaque mot, `match counts[w]` : c’est `none` la première fois.'),
+          T('`none => counts[w] := 1`, and `n => counts[w] := n + 1` otherwise.', '`none => counts[w] := 1`, et `n => counts[w] := n + 1` sinon.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'types',
+    title: T('Your own types', 'Tes propres types'),
+    blurb: T('Describe the things your program talks about.', 'Décrire les choses dont parle ton programme.'),
+    lessons: [
+      {
+        id: 'struct',
+        title: T('struct: grouping data', 'struct : regrouper des données'),
+        text: {
+          en: [
+            'A `struct` groups named fields into a new type. You build a value with `Name { field := value }` and read it with `value.field`. Functions placed inside the struct are its **methods**: `fn summary(self)` can be called as `dog.summary`.',
+            { code: 'struct Dog {\n    name: String\n    age: Int\n\n    fn summary(self) -> String {\n        return "{self.name} ({self.age})"\n    }\n}\n\nfn main {\n    let rex := Dog { name := "Rex", age := 3 }\n    print(rex.summary)\n}' },
+          ],
+          fr: [
+            'Une `struct` regroupe des champs nommés en un nouveau type. On construit une valeur avec `Nom { champ := valeur }` et on la lit avec `valeur.champ`. Les fonctions placées dans la struct sont ses **méthodes** : `fn summary(self)` s’appelle `dog.summary`.',
+            { code: 'struct Dog {\n    name: String\n    age: Int\n\n    fn summary(self) -> String {\n        return "{self.name} ({self.age})"\n    }\n}\n\nfn main {\n    let rex := Dog { name := "Rex", age := 3 }\n    print(rex.summary)\n}' },
+          ],
+        },
+        task: T('Add to `Rectangle` a method `area` that gives `width * height`. The program prints `12`.', 'Ajoute à `Rectangle` une méthode `area` qui rend `width * height`. Le programme affiche `12`.'),
+        starter: 'struct Rectangle {\n    width: Int\n    height: Int\n\n}\n\nfn main {\n    let r := Rectangle { width := 3, height := 4 }\n    print(r.area)\n}\n',
+        solution: 'struct Rectangle {\n    width: Int\n    height: Int\n\n    fn area(self) -> Int {\n        return self.width * self.height\n    }\n}\n\nfn main {\n    let r := Rectangle { width := 3, height := 4 }\n    print(r.area)\n}\n',
+        expect: '12',
+        hints: [
+          T('Inside the struct, after the fields: `fn area(self) -> Int { … }`.', 'Dans la struct, après les champs : `fn area(self) -> Int { … }`.'),
+          T('`self` is the rectangle itself: `return self.width * self.height`.', '`self` est le rectangle lui-même : `return self.width * self.height`.'),
+        ],
+      },
+      {
+        id: 'enum',
+        title: T('enum: one of several shapes', 'enum : une forme parmi plusieurs'),
+        text: {
+          en: [
+            'An `enum` says a value is **one of** several cases, and each case may carry data. `match` then handles every case, and the compiler refuses a program that forgets one.',
+            { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}' },
+            'Try removing the `.Rect` line and press **Run**: the error says which case is missing.',
+          ],
+          fr: [
+            'Un `enum` dit qu’une valeur est **l’un de** plusieurs cas, et chaque cas peut porter des données. `match` traite alors chaque cas, et le compilateur refuse un programme qui en oublie un.',
+            { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}' },
+            'Essaie de retirer la ligne `.Rect` puis appuie sur **Exécuter** : l’erreur dit quel cas manque.',
+          ],
+        },
+        task: T('Add a `Triangle(base: Float, height: Float)` case. Its area is `base * height / 2.0`. The program prints `6.0`.', 'Ajoute un cas `Triangle(base: Float, height: Float)`. Son aire vaut `base * height / 2.0`. Le programme affiche `6.0`.'),
+        starter: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}\n\nfn main {\n    print(area(Shape.Triangle(3.0, 4.0)))\n}\n',
+        solution: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n    Triangle(base: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n        .Triangle(b, h) => b * h / 2.0\n    }\n}\n\nfn main {\n    print(area(Shape.Triangle(3.0, 4.0)))\n}\n',
+        expect: '6.0',
+        hints: [
+          T('Two places to change: the `enum` and the `match`.', 'Deux endroits à changer : l’`enum` et le `match`.'),
+          T('In the `match`: `.Triangle(b, h) => b * h / 2.0`.', 'Dans le `match` : `.Triangle(b, h) => b * h / 2.0`.'),
+        ],
+      },
+      {
+        id: 'optional',
+        title: T('Maybe nothing: T?', 'Peut-être rien : T?'),
+        text: {
+          en: [
+            'Some answers may not exist: `"abc".to_int` has no number to give. Kova writes this `Int?` (“an `Int`, or nothing”), and the compiler makes you handle the empty case, so a missing value never crashes the program.',
+            { code: 'fn main {\n    match "x".to_int {\n        none => print("not a number")\n        n => print(n * 2)\n    }\n}' },
+            '`if n := "8".to_int { … }` is the short form: the block runs only when there is a value, named `n`.',
+          ],
+          fr: [
+            'Certaines réponses peuvent ne pas exister : `"abc".to_int` n’a pas de nombre à donner. Kova l’écrit `Int?` (« un `Int`, ou rien »), et le compilateur t’oblige à traiter le cas vide : une valeur absente ne fait jamais planter le programme.',
+            { code: 'fn main {\n    match "x".to_int {\n        none => print("not a number")\n        n => print(n * 2)\n    }\n}' },
+            '`if n := "8".to_int { … }` est la forme courte : le bloc ne s’exécute que s’il y a une valeur, nommée `n`.',
+          ],
+        },
+        task: T('For each text of the list, print its double when it is a number, and `?` when it is not. Expected: `84`, `?`, `14`.', 'Pour chaque texte de la liste, affiche son double si c’est un nombre, et `?` sinon. Attendu : `84`, `?`, `14`.'),
+        starter: 'fn main {\n    for s in ["42", "kova", "7"] {\n        \n    }\n}\n',
+        solution: 'fn main {\n    for s in ["42", "kova", "7"] {\n        match s.to_int {\n            none => print("?")\n            n => print(n * 2)\n        }\n    }\n}\n',
+        expect: '84\n?\n14',
+        hints: [
+          T('`match s.to_int { … }` with two cases.', '`match s.to_int { … }` avec deux cas.'),
+          T('`none => print("?")` and `n => print(n * 2)`.', '`none => print("?")` et `n => print(n * 2)`.'),
+        ],
+      },
+      {
+        id: 'result',
+        title: T('When it can fail: T or E', 'Quand ça peut échouer : T or E'),
+        text: {
+          en: [
+            'A function that can fail says so in its type: `Int or String` is “an `Int` when it works, a `String` (the reason) when it fails”. `ok(value)` and `err(reason)` build the two cases, and `match` reads them. Nothing is hidden: no surprise exception.',
+            { code: 'fn half(n: Int) -> Int or String {\n    if n % 2 != 0 {\n        return err("{n} is odd")\n    }\n    return ok(n / 2)\n}' },
+          ],
+          fr: [
+            'Une fonction qui peut échouer le dit dans son type : `Int or String` signifie « un `Int` si ça marche, un `String` (la raison) si ça échoue ». `ok(valeur)` et `err(raison)` fabriquent les deux cas, et `match` les lit. Rien n’est caché : pas d’exception surprise.',
+            { code: 'fn half(n: Int) -> Int or String {\n    if n % 2 != 0 {\n        return err("{n} is odd")\n    }\n    return ok(n / 2)\n}' },
+          ],
+        },
+        task: T('Write `safe_divide(a, b)` that returns `err("cannot divide by zero")` when `b` is 0, and `ok(a / b)` otherwise. Expected: `5` then `cannot divide by zero`.', 'Écris `safe_divide(a, b)` qui rend `err("cannot divide by zero")` quand `b` vaut 0, et `ok(a / b)` sinon. Attendu : `5` puis `cannot divide by zero`.'),
+        starter: 'fn safe_divide(a: Int, b: Int) -> Int or String {\n    return ok(0)\n}\n\nfn show(r: Int or String) {\n    match r {\n        ok(v) => print(v)\n        err(why) => print(why)\n    }\n}\n\nfn main {\n    show(safe_divide(10, 2))\n    show(safe_divide(1, 0))\n}\n',
+        solution: 'fn safe_divide(a: Int, b: Int) -> Int or String {\n    if b = 0 {\n        return err("cannot divide by zero")\n    }\n    return ok(a / b)\n}\n\nfn show(r: Int or String) {\n    match r {\n        ok(v) => print(v)\n        err(why) => print(why)\n    }\n}\n\nfn main {\n    show(safe_divide(10, 2))\n    show(safe_divide(1, 0))\n}\n',
+        expect: '5\ncannot divide by zero',
+        hints: [
+          T('Test the bad case first: `if b = 0 { return err("…") }`.', 'Teste d’abord le mauvais cas : `if b = 0 { return err("…") }`.'),
+          T('Then `return ok(a / b)`.', 'Puis `return ok(a / b)`.'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ownership',
+    title: T('Ownership', 'La possession'),
+    blurb: T('How Kova manages memory without a garbage collector, in one idea.', 'Comment Kova gère la mémoire sans ramasse-miettes, en une idée.'),
+    lessons: [
+      {
+        id: 'var-params',
+        title: T('Lending a value to change it', 'Prêter une valeur pour la modifier'),
+        text: {
+          en: [
+            'By default a function only **reads** what it receives: it borrows the value, and gives it back untouched. To let a function change something, say so at both ends: the parameter is `var`, and the call writes `var` too. You always see, at the call, what may be changed.',
+            { code: 'fn double_all(l: var List<Int>) {\n    for x in var l {\n        x := x * 2\n    }\n}\n\nfn main {\n    var l: List<Int> := [1, 2, 3]\n    double_all(var l)\n    print(l)\n}' },
+            'That is the whole idea: borrowing never leaves its block, so Kova needs no garbage collector, and you never write a lifetime. `move` is the other marker: it gives the value away for good.',
+          ],
+          fr: [
+            'Par défaut, une fonction ne fait que **lire** ce qu’elle reçoit : elle emprunte la valeur et la rend intacte. Pour qu’une fonction puisse modifier quelque chose, on le dit aux deux bouts : le paramètre est `var`, et l’appel écrit `var` aussi. On voit toujours, à l’appel, ce qui peut changer.',
+            { code: 'fn double_all(l: var List<Int>) {\n    for x in var l {\n        x := x * 2\n    }\n}\n\nfn main {\n    var l: List<Int> := [1, 2, 3]\n    double_all(var l)\n    print(l)\n}' },
+            'C’est toute l’idée : un emprunt ne quitte jamais son bloc, donc Kova n’a pas besoin de ramasse-miettes, et tu n’écris jamais de durée de vie. `move` est l’autre marqueur : il donne la valeur pour de bon.',
+          ],
+        },
+        task: T('Write `fn add_one(l: var List<Int>)` that adds the number 1 at the end of the list. The program prints `[5, 1]`.', 'Écris `fn add_one(l: var List<Int>)` qui ajoute le nombre 1 à la fin de la liste. Le programme affiche `[5, 1]`.'),
+        starter: 'fn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
+        solution: 'fn add_one(l: var List<Int>) {\n    l.add(1)\n}\n\nfn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
+        expect: '[5, 1]',
+        hints: [
+          T('Above `main`: `fn add_one(l: var List<Int>) { … }`.', 'Au-dessus de `main` : `fn add_one(l: var List<Int>) { … }`.'),
+          T('Inside, `l.add(1)`.', 'Dedans, `l.add(1)`.'),
+        ],
+      },
+    ],
+  },
+];
+
+export const flat = chapters.flatMap((c) => c.lessons.map((l) => ({ ...l, chapter: c.id })));

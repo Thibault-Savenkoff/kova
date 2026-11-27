@@ -1,0 +1,141 @@
+// The code editor: CodeMirror 6 with Kova's colors (the same words the VS Code extension colors).
+import { EditorState } from '@codemirror/state';
+import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, placeholder } from '@codemirror/view';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language';
+import { setDiagnostics } from '@codemirror/lint';
+import { tags as t, highlightTree, classHighlighter } from '@lezer/highlight';
+
+const KEYWORDS = new Set('fn let var if else while for in match return break continue struct enum interface import extend type public private test require ensure check mode step is move copy self from async'.split(' '));
+const ATOMS = new Set(['true', 'false', 'none', 'ok', 'err']);
+const TYPES = new Set('Int Int8 Int16 Int32 UInt8 UInt16 UInt32 UInt64 Float Bool Char String BigInt Date DateTime Nothing List Map Set'.split(' '));
+
+const kova = StreamLanguage.define({
+  name: 'kova',
+  startState: () => ({ afterFn: false }),
+  token(stream, state) {
+    if (stream.eatSpace()) return null;
+    if (stream.match('//')) {
+      stream.skipToEnd();
+      return 'comment';
+    }
+    if (stream.match('"')) {
+      let depth = 0;
+      while (!stream.eol()) {
+        const c = stream.next();
+        if (c === '\\') stream.next();
+        else if (c === '{') depth++;
+        else if (c === '}') depth--;
+        else if (c === '"' && depth <= 0) break;
+      }
+      return 'string';
+    }
+    if (stream.match(/'(\\.|[^'\\])'/)) return 'string';
+    if (stream.match(/\d[\d_]*(\.\d[\d_]*)?([eE][+-]?\d+)?/)) return 'number';
+    if (stream.match(/:=|\+=|-=|\*=|\/=|->|=>|\.\.=?|&&|\|\||!=|<=|>=|[=<>+\-*/%!?|&]/)) return 'operator';
+    const word = stream.match(/[\p{L}_][\p{L}\p{N}_]*/u);
+    if (word) {
+      const w = word[0];
+      const wasFn = state.afterFn;
+      state.afterFn = w === 'fn';
+      if (wasFn) return 'def';
+      if (KEYWORDS.has(w)) return 'keyword';
+      if (ATOMS.has(w)) return 'atom';
+      if (TYPES.has(w) || /^\p{Lu}/u.test(w)) return 'typeName';
+      return stream.match(/^(?=\()/, false) ? 'variableName.function' : 'variableName';
+    }
+    stream.next();
+    return null;
+  },
+  languageData: { closeBrackets: { brackets: ['(', '[', '{', '"'] } },
+});
+
+const colors = HighlightStyle.define([
+  { tag: t.keyword, color: 'var(--c-keyword)', fontWeight: '600' },
+  { tag: [t.typeName], color: 'var(--c-type)' },
+  { tag: t.string, color: 'var(--c-string)' },
+  { tag: t.number, color: 'var(--c-number)' },
+  { tag: t.comment, color: 'var(--c-comment)', fontStyle: 'italic' },
+  { tag: t.atom, color: 'var(--c-number)' },
+  { tag: t.operator, color: 'var(--c-operator)' },
+  { tag: t.definition(t.variableName), color: 'var(--c-function)', fontWeight: '600' },
+  { tag: t.function(t.variableName), color: 'var(--c-function)' },
+]);
+
+const theme = EditorView.theme({
+  '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', fontSize: '0.95rem', lineHeight: '1.65', overflow: 'auto' },
+  '.cm-content': { padding: '0.9rem 0', caretColor: 'var(--facet)' },
+  '.cm-line': { padding: '0 1rem 0 0.5rem' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--ink-faint)', border: 'none', paddingLeft: '0.4rem' },
+  '.cm-activeLine': { backgroundColor: 'var(--line-active)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink)' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--selection) !important' },
+  '.cm-cursor': { borderLeftColor: 'var(--facet)', borderLeftWidth: '2px' },
+  '.cm-matchingBracket': { backgroundColor: 'var(--selection)', outline: 'none' },
+  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--bad)', textUnderlineOffset: '4px' },
+});
+
+export function makeEditor(parent, { doc, onRun, onChange, label }) {
+  const view = new EditorView({
+    parent,
+    state: EditorState.create({
+      doc,
+      extensions: [
+        lineNumbers(),
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        indentOnInput(),
+        bracketMatching(),
+        kova,
+        syntaxHighlighting(colors),
+        theme,
+        EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
+        keymap.of([
+          { key: 'Mod-Enter', run: () => (onRun(), true) },
+          indentWithTab,
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
+        EditorView.updateListener.of((u) => u.docChanged && onChange?.(u.state.doc.toString())),
+      ],
+    }),
+  });
+  return {
+    get: () => view.state.doc.toString(),
+    set(text) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: 0 } });
+    },
+    focus: () => view.focus(),
+    // Underlines what the compiler complained about.
+    mark(diags) {
+      const doc = view.state.doc;
+      const found = diags
+        .filter((d) => d.line >= 1 && d.line <= doc.lines)
+        .map((d) => {
+          const a = doc.line(d.line);
+          const from = Math.min(a.from + d.col - 1, a.to);
+          const b = doc.line(Math.min(Math.max(d.endLine, d.line), doc.lines));
+          const to = Math.max(Math.min(b.from + d.endCol - 1, b.to), Math.min(from + 1, doc.length));
+          return { from, to, severity: 'error', message: d.message };
+        });
+      view.dispatch(setDiagnostics(view.state, found));
+    },
+    clearMarks: () => view.dispatch(setDiagnostics(view.state, [])),
+  };
+}
+
+// Code shown in the lessons, colored like the editor (static classes, see learn.css `.tok-*`).
+export function highlight(code) {
+  const escape = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  let html = '';
+  let at = 0;
+  highlightTree(kova.parser.parse(code), classHighlighter, (from, to, cls) => {
+    if (from > at) html += escape(code.slice(at, from));
+    html += `<span class="${cls}">${escape(code.slice(from, to))}</span>`;
+    at = to;
+  });
+  return html + escape(code.slice(at));
+}

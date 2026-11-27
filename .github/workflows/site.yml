@@ -5,7 +5,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ['docs/site/**', 'src/**', 'runtime/**', 'locales/**', 'editors/vscode/syntaxes/**', '.github/workflows/site.yml']
+    paths: ['docs/site/**', 'src/**', 'playground/**', 'runtime/**', 'locales/**', 'editors/vscode/syntaxes/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,8 +28,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            playground
       # check.py asks `kova` which methods exist.
       - run: cargo install --path . --locked
+      # The course runs Kova in the browser: the compiler as WebAssembly (docs/site/build-wasm.sh).
+      - run: rustup target add wasm32-unknown-unknown && sh docs/site/build-wasm.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 22

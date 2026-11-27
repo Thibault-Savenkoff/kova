@@ -52,6 +52,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Thibault-Savenkoff/kova' }],
       expressiveCode: { shiki: { langs: [kova] } },
       sidebar: [
+        { label: 'Interactive course', translations: { fr: 'Cours interactif' }, link: '/learn/', attrs: { style: 'font-weight: 650' } },
         { label: 'Getting started', translations: { fr: 'Démarrer' }, items: [{ autogenerate: { directory: 'start' } }] },
         { label: 'Language guide', translations: { fr: 'Guide du langage' }, items: [{ autogenerate: { directory: 'guide' } }] },
         { label: 'Library', translations: { fr: 'Bibliothèque' }, items: [{ autogenerate: { directory: 'library' } }] },

@@ -3,12 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "python3 check.py && astro build",
+    "build:wasm": "sh build-wasm.sh",
+    "build": "python3 check.py && node scripts/check-lessons.mjs && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.2",
     "@astrojs/starlight": "0.42.6",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "@lezer/highlight": "1.2.5",
     "astro": "7.4.7"
   }
 }

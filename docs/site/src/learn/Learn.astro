@@ -1,0 +1,40 @@
+---
+// One page, two languages: the course is a small application (app.js) drawn into #learn.
+interface Props {
+  lang: 'en' | 'fr';
+}
+const { lang } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const other = lang === 'fr' ? `${base}/learn/` : `${base}/fr/learn/`;
+const title = lang === 'fr' ? 'Apprendre Kova' : 'Learn Kova';
+const description =
+  lang === 'fr'
+    ? 'Un cours pas à pas pour apprendre Kova : écris du vrai code et exécute-le dans ton navigateur.'
+    : 'A step-by-step course to learn Kova: write real code and run it in your browser.';
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Kova</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}/favicon.svg`} />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('kova-learn-theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="learn" data-lang={lang} data-base={base} data-other={other} data-wasm={`${base}/learn/kova.wasm`}>
+      <noscript>{lang === 'fr' ? 'Ce cours a besoin de JavaScript pour exécuter du code.' : 'This course needs JavaScript to run code.'}</noscript>
+    </div>
+    <script>
+      import '../learn/app.js';
+    </script>
+  </body>
+</html>
+

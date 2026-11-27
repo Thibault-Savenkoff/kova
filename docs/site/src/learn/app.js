@@ -1,0 +1,396 @@
+// The course page: a home with the trail of lessons, a lesson view with an editor, and a free playground.
+import './learn.css';
+import { chapters, flat } from './lessons.js';
+import { makeEditor, highlight } from './editor.js';
+import { makeRunner } from './runner.js';
+
+const root = document.getElementById('learn');
+const lang = root.dataset.lang === 'fr' ? 'fr' : 'en';
+const base = root.dataset.base;
+const other = root.dataset.other;
+const run = makeRunner(root.dataset.wasm);
+
+// ---------------------------------------------------------------- text
+
+const UI = {
+  en: {
+    docs: 'Documentation',
+    home: 'Course',
+    play: 'Playground',
+    run: 'Run',
+    running: 'Running…',
+    reset: 'Start again',
+    hint: 'Hint',
+    solution: 'Show the solution',
+    useSolution: 'Put it in the editor',
+    next: 'Next lesson',
+    prev: 'Previous',
+    finish: 'Back to the course',
+    start: 'Start the course',
+    resume: 'Continue',
+    output: 'Output',
+    outputEmpty: 'Press Run (or Ctrl+Enter): the output appears here.',
+    task: 'Your turn',
+    good: 'Correct. The output is exactly what the lesson asks for.',
+    different: 'Not quite yet. Compare:',
+    expected: 'Expected',
+    got: 'Your program printed',
+    nothing: '(nothing)',
+    timeout: 'The program ran for more than 5 seconds, so the playground stopped it. A loop that never ends is the usual cause.',
+    deep: 'The program went too deep: too many calls inside each other. The playground allows a few hundred; a built Kova program goes much further.',
+    crashed: 'The playground stopped unexpectedly:',
+    cut: 'The output was cut after 200 KB.',
+    chapter: 'Chapter',
+    lesson: 'Lesson',
+    of: 'of',
+    done: 'done',
+    free: 'Write anything. Nothing is checked here: this is your workbench.',
+    tagline: 'Learn Kova by writing it.',
+    lead: 'A step-by-step course that runs in your browser. Write real Kova, run it instantly, and learn from the compiler’s own messages. Nothing to install.',
+    heroNote: 'This is the real compiler, compiled to WebAssembly. Change the code and run it again.',
+    trail: 'The trail',
+    trailLead: `${flat.length} lessons, each one a small program to write. Every solution is checked by the compiler itself, so what you learn is what Kova does.`,
+    afterTitle: 'And after the course?',
+    afterText: 'Install Kova to build real programs: command lines, servers, windows and phone apps from the same file.',
+    install: 'Install Kova',
+    guide: 'Read the language guide',
+    shortcut: 'Ctrl+Enter runs the program',
+    reached: 'You reached the end of the course.',
+    reachedText: 'You can read errors, store and compare values, repeat, write functions, use lists and maps, and describe your own types. The language guide goes further: ownership, concurrency, files, the web, windows.',
+    lessonsDone: 'lessons done',
+    solutionTitle: 'The solution',
+    theme: 'Switch between light and dark',
+  },
+  fr: {
+    docs: 'Documentation',
+    home: 'Cours',
+    play: 'Atelier',
+    run: 'Exécuter',
+    running: 'Exécution…',
+    reset: 'Recommencer',
+    hint: 'Indice',
+    solution: 'Voir la solution',
+    useSolution: 'La mettre dans l’éditeur',
+    next: 'Leçon suivante',
+    prev: 'Précédente',
+    finish: 'Retour au cours',
+    start: 'Commencer le cours',
+    resume: 'Continuer',
+    output: 'Sortie',
+    outputEmpty: 'Appuie sur Exécuter (ou Ctrl+Entrée) : la sortie apparaît ici.',
+    task: 'À toi de jouer',
+    good: 'Correct. La sortie est exactement celle que demande la leçon.',
+    different: 'Pas encore tout à fait. Compare :',
+    expected: 'Attendu',
+    got: 'Ton programme a affiché',
+    nothing: '(rien)',
+    timeout: 'Le programme a tourné plus de 5 secondes : l’atelier l’a arrêté. Une boucle qui ne finit jamais en est la cause habituelle.',
+    deep: 'Le programme est allé trop profond : trop d’appels les uns dans les autres. L’atelier en autorise quelques centaines ; un programme Kova construit va bien plus loin.',
+    crashed: 'L’atelier s’est arrêté de façon inattendue :',
+    cut: 'La sortie a été coupée après 200 Ko.',
+    chapter: 'Chapitre',
+    lesson: 'Leçon',
+    of: 'sur',
+    done: 'faite',
+    free: 'Écris ce que tu veux. Rien n’est vérifié ici : c’est ton établi.',
+    tagline: 'Apprends Kova en l’écrivant.',
+    lead: 'Un cours pas à pas qui s’exécute dans ton navigateur. Écris du vrai Kova, lance-le tout de suite, et apprends grâce aux messages du compilateur lui-même. Rien à installer.',
+    heroNote: 'C’est le vrai compilateur, compilé en WebAssembly. Modifie le code et relance-le.',
+    trail: 'Le parcours',
+    trailLead: `${flat.length} leçons, chacune est un petit programme à écrire. Chaque solution est vérifiée par le compilateur lui-même : ce que tu apprends est ce que Kova fait.`,
+    afterTitle: 'Et après le cours ?',
+    afterText: 'Installe Kova pour construire de vrais programmes : lignes de commande, serveurs, fenêtres et applications mobiles depuis le même fichier.',
+    install: 'Installer Kova',
+    guide: 'Lire le guide du langage',
+    shortcut: 'Ctrl+Entrée exécute le programme',
+    reached: 'Tu es arrivé au bout du cours.',
+    reachedText: 'Tu sais lire les erreurs, ranger et comparer des valeurs, répéter, écrire des fonctions, utiliser listes et maps, et décrire tes propres types. Le guide du langage va plus loin : possession, concurrence, fichiers, web, fenêtres.',
+    lessonsDone: 'leçons faites',
+    solutionTitle: 'La solution',
+    theme: 'Passer du clair au sombre',
+  },
+}[lang];
+
+const pick = (x) => x[lang];
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+// ---------------------------------------------------------------- progress
+
+const KEY = 'kova-learn-v1';
+let saved = { done: {}, drafts: {}, play: '' };
+try {
+  saved = { ...saved, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+} catch {}
+const save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  } catch {}
+};
+const doneCount = () => flat.filter((l) => saved.done[l.id]).length;
+
+// ---------------------------------------------------------------- pieces
+
+// A cut stone: its facets light up when the lesson is done.
+const gem = (state) => `<svg class="gem gem-${state}" viewBox="0 0 24 24" aria-hidden="true">
+  <path class="g-outer" d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/>
+  <path class="g-top" d="M12 1.5 22.5 12 12 12Z"/>
+  <path class="g-left" d="M12 1.5 1.5 12 12 12Z"/>
+  <path class="g-bottom" d="M1.5 12H22.5L12 22.5Z"/>
+</svg>`;
+
+const wordmark = `<a class="mark" href="${base}/learn/" aria-label="Kova">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 31 16 16 31 1 16Z" fill="#2f6f8f"/><path d="M16 4 28 16 16 28 4 16Z" fill="#3d8fb8"/><path d="M12 9V23M12 16 19 9M13.5 15 19.5 23" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+  <span>Kova</span></a>`;
+
+function topbar(extra = '') {
+  return `<header class="top">
+    ${wordmark}
+    <nav aria-label="Course">
+      <a href="#/">${UI.home}</a>
+      <a href="#/play">${UI.play}</a>
+      <a href="${base}${lang === 'fr' ? '/fr' : ''}/guide/values/">${UI.docs}</a>
+    </nav>
+    ${extra}
+    <div class="tools">
+      <a class="pill" href="${other}" hreflang="${lang === 'fr' ? 'en' : 'fr'}" id="switch-lang">${lang === 'fr' ? 'EN' : 'FR'}</a>
+      <button class="pill" id="theme" type="button" aria-label="${UI.theme}" title="${UI.theme}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4Z" fill="currentColor"/></svg></button>
+    </div>
+  </header>`;
+}
+
+function output(r, expect) {
+  // What the page shows in the output panel for a finished run.
+  if (r.timeout) return { html: `<p class="note bad">${UI.timeout}</p>`, ok: false };
+  if (r.crashed === 'deep') return { html: `<p class="note bad">${UI.deep}</p>`, ok: false };
+  if (r.crashed) return { html: `<p class="note bad">${UI.crashed} <code>${esc(r.crashed)}</code></p>`, ok: false };
+  const cut = r.cut ? `<p class="note">${UI.cut}</p>` : '';
+  const text = r.out ? `<pre class="out">${esc(r.out)}</pre>` : '';
+  const err = r.err ? `<pre class="err">${esc(r.err)}</pre>` : '';
+  let verdict = '';
+  let ok = false;
+  if (expect !== undefined && r.ok) {
+    ok = r.out.replace(/\n$/, '') === expect;
+    verdict = ok
+      ? `<p class="verdict good">${UI.good}</p>`
+      : `<div class="verdict diff"><p>${UI.different}</p><div class="cols"><div><h4>${UI.expected}</h4><pre>${esc(expect)}</pre></div><div><h4>${UI.got}</h4><pre>${r.out ? esc(r.out.replace(/\n$/, '')) : UI.nothing}</pre></div></div></div>`;
+  }
+  return { html: text + err + cut + verdict, ok };
+}
+
+// ---------------------------------------------------------------- home
+
+function home() {
+  const n = doneCount();
+  const nextLesson = flat.find((l) => !saved.done[l.id]) ?? flat[0];
+  const label = n > 0 && n < flat.length ? UI.resume : UI.start;
+  root.innerHTML = `${topbar()}
+  <main class="home">
+    <section class="hero">
+      <div class="hero-text">
+        <h1>${UI.tagline}</h1>
+        <p class="lead">${UI.lead}</p>
+        <div class="cta">
+          <a class="button primary" href="#/${nextLesson.id}">${label}</a>
+          <a class="button" href="${base}${lang === 'fr' ? '/fr' : ''}/start/install/">${UI.install}</a>
+        </div>
+        ${n ? `<p class="count">${n} / ${flat.length} ${UI.lessonsDone}</p>` : ''}
+      </div>
+      <div class="bench hero-bench">
+        <div class="bench-head"><span>main.kova</span><button class="run" id="run" type="button">${UI.run}</button></div>
+        <div class="editor" id="editor"></div>
+        <div class="result" id="result" aria-live="polite"><p class="empty">${UI.heroNote}</p></div>
+      </div>
+    </section>
+    <section class="trail" aria-labelledby="trail-title">
+      <h2 id="trail-title">${UI.trail}</h2>
+      <p class="trail-lead">${UI.trailLead}</p>
+      <ol class="chapters">
+        ${chapters
+          .map(
+            (c, ci) => `<li class="chapter">
+          <div class="chapter-head"><span class="chapter-no">${ci + 1}</span><div><h3>${pick(c.title)}</h3><p>${pick(c.blurb)}</p></div></div>
+          <ol class="lessons">
+            ${c.lessons
+              .map((l) => {
+                const d = saved.done[l.id];
+                const here = l === nextLesson;
+                return `<li><a href="#/${l.id}" class="${d ? 'is-done' : ''} ${here ? 'is-next' : ''}">${gem(d ? 'done' : here ? 'now' : 'todo')}<span>${pick(l.title)}</span></a></li>`;
+              })
+              .join('')}
+          </ol></li>`,
+          )
+          .join('')}
+      </ol>
+    </section>
+    <section class="after">
+      <h2>${UI.afterTitle}</h2>
+      <p>${UI.afterText}</p>
+      <div class="cta"><a class="button primary" href="${base}${lang === 'fr' ? '/fr' : ''}/start/install/">${UI.install}</a><a class="button" href="${base}${lang === 'fr' ? '/fr' : ''}/guide/values/">${UI.guide}</a></div>
+    </section>
+  </main>`;
+  const demo = 'fn main {\n    let name: String := "Kova"\n    for i in 1..=3 {\n        print("Hello from {name}, take {i}")\n    }\n}\n';
+  workbench({ code: demo, label: 'main.kova' }).go();
+}
+
+// ---------------------------------------------------------------- the editor and its output
+
+// Wires `#editor`, `#run` and `#result`; `lesson` (optional) adds the check and what follows a success.
+function workbench({ code, lesson, label }) {
+  const result = document.getElementById('result');
+  const button = document.getElementById('run');
+  let busy = false;
+  const editor = makeEditor(document.getElementById('editor'), {
+    doc: code,
+    label,
+    onRun: go,
+    onChange: (text) => {
+      if (lesson) saved.drafts[lesson.id] = text;
+      else if (!document.querySelector('.hero')) saved.play = text;
+      save();
+    },
+  });
+  async function go() {
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
+    button.textContent = UI.running;
+    editor.clearMarks();
+    const r = await run(editor.get(), { french: lang === 'fr' });
+    busy = false;
+    button.disabled = false;
+    button.textContent = UI.run;
+    if (r.diags?.length) editor.mark(r.diags);
+    const shown = output(r, lesson?.expect);
+    result.innerHTML = shown.html;
+    result.classList.toggle('has-error', !!(r.err || r.timeout || r.crashed));
+    if (shown.ok && lesson) {
+      const first = !saved.done[lesson.id];
+      saved.done[lesson.id] = 1;
+      save();
+      document.dispatchEvent(new CustomEvent('solved', { detail: { first } }));
+    }
+  }
+  button.addEventListener('click', go);
+  return { editor, go };
+}
+
+// ---------------------------------------------------------------- a lesson
+
+function lessonView(id) {
+  const i = flat.findIndex((l) => l.id === id);
+  const lesson = flat[i];
+  const chapter = chapters.find((c) => c.id === lesson.chapter);
+  const prev = flat[i - 1];
+  const next = flat[i + 1];
+  const body = pick(lesson.text)
+    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<pre class="sample"><code>${highlight(p.code)}</code></pre>`))
+    .join('');
+  const siblings = chapter.lessons
+    .map((l) => `<a href="#/${l.id}" class="${l.id === id ? 'here' : ''}" aria-label="${esc(pick(l.title))}" title="${esc(pick(l.title))}">${gem(saved.done[l.id] ? 'done' : l.id === id ? 'now' : 'todo')}</a>`)
+    .join('');
+  root.innerHTML = `${topbar(`<div class="siblings" aria-label="${pick(chapter.title)}">${siblings}</div>`)}
+  <main class="lesson">
+    <article class="story">
+      <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
+      <h1>${pick(lesson.title)}</h1>
+      ${body}
+      <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
+      <div class="helps">
+        <div id="hints"></div>
+        <div class="help-actions">
+          <button class="button small" id="hint" type="button"></button>
+          <button class="button small" id="solution" type="button" hidden>${UI.solution}</button>
+          <button class="button small ghost" id="reset" type="button">${UI.reset}</button>
+        </div>
+        <div id="solution-box"></div>
+      </div>
+    </article>
+    <section class="bench" aria-label="Editor">
+      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="run" id="run" type="button">${UI.run}</button></div>
+      <div class="editor" id="editor"></div>
+      <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
+    </section>
+      <nav class="pager">
+        ${prev ? `<a class="button" href="#/${prev.id}">← ${UI.prev}</a>` : '<span></span>'}
+        ${next ? `<a class="button ${saved.done[id] ? 'primary' : ''}" id="next" href="#/${next.id}">${UI.next} →</a>` : `<a class="button ${saved.done[id] ? 'primary' : ''}" href="#/">${UI.finish}</a>`}
+      </nav>
+  </main>`;
+
+  const { editor } = workbench({ code: saved.drafts[id] ?? lesson.starter, lesson, label: pick(lesson.title) });
+  const hints = document.getElementById('hints');
+  const hintButton = document.getElementById('hint');
+  const solutionButton = document.getElementById('solution');
+  let shown = 0;
+  const hintLabel = () => {
+    hintButton.textContent = `${UI.hint} ${Math.min(shown + 1, lesson.hints.length)} / ${lesson.hints.length}`;
+    hintButton.hidden = shown >= lesson.hints.length;
+    solutionButton.hidden = shown < lesson.hints.length;
+  };
+  hintLabel();
+  hintButton.addEventListener('click', () => {
+    hints.insertAdjacentHTML('beforeend', `<p class="hint">${inline(pick(lesson.hints[shown]))}</p>`);
+    shown++;
+    hintLabel();
+  });
+  solutionButton.addEventListener('click', () => {
+    document.getElementById('solution-box').innerHTML = `<div class="reveal"><h3>${UI.solutionTitle}</h3><pre class="sample"><code>${highlight(lesson.solution)}</code></pre><button class="button small" id="use" type="button">${UI.useSolution}</button></div>`;
+    solutionButton.hidden = true;
+    document.getElementById('use').addEventListener('click', () => {
+      editor.set(lesson.solution);
+      editor.focus();
+    });
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    editor.set(lesson.starter);
+    editor.clearMarks();
+    document.getElementById('result').innerHTML = `<p class="empty">${UI.outputEmpty}</p>`;
+    editor.focus();
+  });
+}
+
+// ---------------------------------------------------------------- the playground
+
+function playground() {
+  root.innerHTML = `${topbar()}
+  <main class="play">
+    <p class="free">${UI.free}</p>
+    <section class="bench" aria-label="Editor">
+      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="run" id="run" type="button">${UI.run}</button></div>
+      <div class="editor" id="editor"></div>
+      <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
+    </section>
+  </main>`;
+  workbench({ code: saved.play || 'fn main {\n    print("Hello!")\n}\n', label: 'main.kova' });
+}
+
+// ---------------------------------------------------------------- celebration and routing
+
+document.addEventListener('solved', ({ detail }) => {
+  const gems = document.querySelectorAll('.siblings a.here .gem');
+  gems.forEach((g) => g.setAttribute('class', 'gem gem-done pop'));
+  document.getElementById('next')?.classList.add('primary');
+  if (detail.first) document.getElementById('result')?.classList.add('shine');
+});
+
+function route() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  if (hash === 'play') playground();
+  else if (flat.some((l) => l.id === hash)) lessonView(hash);
+  else home();
+  window.scrollTo(0, 0);
+  document.title = (hash && flat.find((l) => l.id === hash) ? pick(flat.find((l) => l.id === hash).title) + ' · ' : '') + 'Kova';
+  const toggle = document.getElementById('theme');
+  toggle?.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    try {
+      localStorage.setItem('kova-learn-theme', document.documentElement.dataset.theme);
+    } catch {}
+  });
+  // The language link keeps the lesson.
+  const sw = document.getElementById('switch-lang');
+  if (sw) sw.href = other + location.hash;
+}
+addEventListener('hashchange', route);
+route();
