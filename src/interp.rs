@@ -42,7 +42,7 @@ struct Heap {
     listeners: Vec<Option<crate::http::Server<crate::web::System>>>,
     /// Each question being answered: its connection, then who asked, its method and its URL if
     /// it is written when answered.
-    links: Vec<Option<(std::net::TcpStream, Option<([u8; 4], String, String)>)>>,
+    links: Vec<Option<(<crate::web::System as crate::http::Network>::Link, Option<([u8; 4], String, String)>)>>,
     /// `log.level(l)`, once called; `KOVA_LOG`'s level, once read.
     log_level: Option<i64>,
     log_env: Option<Option<i64>>,
@@ -306,6 +306,17 @@ pub fn chance(b: &mut [u8]) {
     std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(b)).expect("/dev/urandom");
 }
 
+/// The browser's playground has no system chance: a small generator stands in (nothing there is secret).
+#[cfg(not(any(unix, windows)))]
+pub fn chance(b: &mut [u8]) {
+    static STATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0x9e3779b97f4a7c15);
+    for byte in b {
+        let mut x = STATE.fetch_add(0x9e3779b97f4a7c15, std::sync::atomic::Ordering::Relaxed);
+        x = (x ^ x >> 30).wrapping_mul(0xbf58476d1ce4e5b9);
+        *byte = ((x ^ x >> 27) >> 24) as u8;
+    }
+}
+
 /// Whether `s.red` paints (`shared::colors`); on Windows, asks the console to read the colors.
 fn colors() -> bool {
     use std::io::IsTerminal;
@@ -390,11 +401,47 @@ fn pattern(p: &str) -> crate::regex::Regex {
     crate::regex::compile(p).unwrap_or_else(|_| unreachable!("pattern checked by the type checker"))
 }
 
+/// The time since 1970-01-01 UTC. In the browser's playground (WebAssembly) the page gives it.
+#[cfg(not(target_arch = "wasm32"))]
+fn since_epoch() -> Duration {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn kova_now() -> f64;
+    fn kova_pause(seconds: f64);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn since_epoch() -> Duration {
+    Duration::from_secs_f64(unsafe { kova_now() })
+}
+
+fn process_number() -> u32 {
+    // No process in the browser.
+    #[cfg(target_arch = "wasm32")]
+    return 0;
+    #[cfg(not(target_arch = "wasm32"))]
+    std::process::id()
+}
+
+/// `system.sleep`: the thread waits; the playground's worker waits through the page.
+fn nap(seconds: f64) {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::sleep(Duration::from_secs_f64(seconds));
+    #[cfg(target_arch = "wasm32")]
+    unsafe {
+        kova_pause(seconds)
+    }
+}
+
 fn random(heap: &mut Heap, from: i64, to: i64) -> i64 {
     let state = heap.chance.get_or_insert_with(|| {
         crate::shared::seed(std::env::var("KOVA_SEED").ok().as_deref()).unwrap_or_else(|| {
-            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
-            (t.as_secs().wrapping_mul(1_000_000_000).wrapping_add(t.subsec_nanos() as u64)) ^ (std::process::id() as u64) << 32
+            let t = since_epoch();
+            (t.as_secs().wrapping_mul(1_000_000_000).wrapping_add(t.subsec_nanos() as u64)) ^ (process_number() as u64) << 32
         })
     });
     crate::shared::random(state, from, to)
@@ -425,6 +472,8 @@ fn run_program(name: &str, words: &[String]) -> Result<(String, String, i64), i6
         std::io::ErrorKind::PermissionDenied => 2,
         _ => 3,
     })?;
+    #[cfg(not(any(unix, windows)))]
+    let code = 0;
     #[cfg(unix)]
     let code = {
         use std::os::unix::process::ExitStatusExt;
@@ -484,21 +533,29 @@ fn mix(a: i64, b: i64) -> i64 {
 /// is an error (code 102); `KOVA_LEAKS=count` also prints how many were made.
 /// `args` = what `args` gives the program.
 pub fn run(p: &Program, files: &[String], args: &[String]) -> i32 {
-    STACK.with(|s| s.set((0, 900 << 20))); // of the 1 GB `main.rs` gives this thread
+    // Of the 1 GB `main.rs` gives this thread.
     let mut out = BufWriter::new(std::io::stdout());
+    let (code, message) = run_into(p, files, args, &mut out, 900 << 20);
+    out.flush().unwrap();
+    eprint!("{message}");
+    code
+}
+
+/// `run` writing the program's output to `out`; gives the exit code and the error message to
+/// show (empty if none). `stack`: how deep the interpreter may go, in bytes (the browser's
+/// playground has far less than a thread of `kova`).
+pub fn run_into(p: &Program, files: &[String], args: &[String], out: &mut dyn Write, stack: usize) -> (i32, String) {
+    STACK.with(|s| s.set((0, stack)));
     let mut heap = Heap { args: args.to_vec(), ..Heap::default() };
-    let result = call(p, p.main.expect("checked by main.rs"), &[], &mut out, files, &mut heap);
+    let result = call(p, p.main.expect("checked by main.rs"), &[], out, files, &mut heap);
     out.flush().unwrap();
     match result {
-        Ok(_) => leaks(heap.allocated, heap.live),
-        Err(Stop::Error(message)) => {
-            eprint!("{message}");
-            101
-        }
+        Ok(_) => (leaks(heap.allocated, heap.live), String::new()),
+        Err(Stop::Error(message)) => (101, message),
         // What is still alive is not counted as a leak (`kova_exit` in runtime/kova.rs).
         Err(Stop::Exit(code)) => {
             alive(heap.live);
-            code
+            (code, String::new())
         }
     }
 }
@@ -717,8 +774,31 @@ fn stack_full() -> bool {
     })
 }
 
+/// In the browser the interpreter's recursion runs on the engine's own stack (about 1 MB, which
+/// no program can enlarge), so the nesting of Kova calls is counted instead of measured.
+#[cfg(target_arch = "wasm32")]
+mod depth {
+    use std::cell::Cell;
+    pub const LIMIT: usize = 450;
+    thread_local! { static NOW: Cell<usize> = const { Cell::new(0) }; }
+    pub struct Guard;
+    pub fn enter() -> Option<Guard> {
+        NOW.with(|d| (d.get() < LIMIT).then(|| { d.set(d.get() + 1); Guard }))
+    }
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            NOW.with(|d| d.set(d.get() - 1));
+        }
+    }
+}
+
 fn call(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[String], heap: &mut Heap) -> Outcome {
-    if stack_full() {
+    #[cfg(target_arch = "wasm32")]
+    let deep = depth::enter();
+    let full = stack_full();
+    #[cfg(target_arch = "wasm32")]
+    let full = full || deep.is_none();
+    if full {
         let text = |k| crate::locale::text(k, &[]);
         return Err(Stop::Error(format!("{}{}\n", text("error_prefix"), text("fault_stack"))));
     }
@@ -1470,14 +1550,14 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                         StrOp::ToDate => crate::shared::parse_date(s(0), false).unwrap_or(i64::MIN),
                         StrOp::ToDateTime => crate::shared::parse_date(s(0), true).unwrap_or(i64::MIN),
                         StrOp::Now => {
-                            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+                            let t = since_epoch();
                             (t.as_secs() as f64 + t.subsec_nanos() as f64 / 1e9).to_bits() as i64
                         }
                         StrOp::Sleep => {
                             out.flush().unwrap();
                             let s = float(locals[a[0]]);
                             if s > 0.0 && s < 1e9 {
-                                std::thread::sleep(std::time::Duration::from_secs_f64(s));
+                                nap(s);
                             }
                             0
                         }
@@ -1654,7 +1734,7 @@ fn compute(op: Op, a: i64, b: i64) -> Result<i64, Fault> {
 /// `kova_local_now` gives it.
 #[cfg(not(windows))]
 fn local_now() -> i64 {
-    let utc = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs() as i64);
+    let utc = since_epoch().as_secs() as i64;
     local_at(utc)
 }
 

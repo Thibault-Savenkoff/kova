@@ -100,6 +100,9 @@ pub enum Segment {
     Hole(String),
 }
 
+/// A language chosen by the host program instead of the environment (the playground).
+pub static FORCED: AtomicUsize = AtomicUsize::new(usize::MAX);
+
 /// Index in `LANGUAGES`; `usize::MAX` = not chosen yet.
 static CURRENT: AtomicUsize = AtomicUsize::new(usize::MAX);
 
@@ -112,6 +115,11 @@ pub fn recognize(value: &str) -> Option<usize> {
 /// The language asked by the environment: the first non-empty variable decides,
 /// even if it is unknown (`LANG=C` → English). Same rule in `runtime/kova.rs`.
 fn system() -> usize {
+    // The browser's playground has no environment: it says the language itself.
+    let forced = FORCED.load(Ordering::Relaxed);
+    if forced != usize::MAX {
+        return forced;
+    }
     ["KOVA_LANG", "LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
