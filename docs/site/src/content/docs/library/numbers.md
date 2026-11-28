@@ -75,6 +75,28 @@ fn main {
 `a.div_euclid(b)`, `a.rem_euclid(b)` and `a.divmod(b)` (both in a tuple) exist for `Int` and for
 `BigInt`. `%` does not apply to a `Float`.
 
+:::tip[Dividing two whole numbers to get decimals]
+`5 / 3` between two `Int`s is `1`: a division of whole numbers gives a whole number. For decimals,
+turn both sides into `Float`s:
+
+```kova
+fn main {
+    let a: Int := 5
+    let b: Int := 3
+    print(a.to_float / b.to_float)
+    print((a.to_float / b.to_float).fixed(2))
+}
+```
+
+```text
+1.6666666666666667
+1.67
+```
+
+Kova never converts for you, so `a / b.to_float` is refused: both sides must be `Float`s.
+`x.fixed(2)` writes the number with 2 decimals, as a text.
+:::
+
 ## `Int`
 
 A whole number of 64 bits, from −9,223,372,036,854,775,808 to 9,223,372,036,854,775,807. Written

@@ -76,6 +76,28 @@ fn main {
 `a.div_euclid(b)`, `a.rem_euclid(b)` et `a.divmod(b)` (les deux dans un tuple) existent pour `Int`
 et pour `BigInt`. `%` ne s'applique pas à un `Float`.
 
+:::tip[Diviser deux entiers pour avoir des décimales]
+`5 / 3` entre deux `Int` vaut `1` : une division de nombres entiers donne un nombre entier. Pour
+avoir des décimales, transforme les deux côtés en `Float` :
+
+```kova
+fn main {
+    let a: Int := 5
+    let b: Int := 3
+    print(a.to_float / b.to_float)
+    print((a.to_float / b.to_float).fixed(2))
+}
+```
+
+```text
+1.6666666666666667
+1.67
+```
+
+Kova ne convertit jamais à ta place, donc `a / b.to_float` est refusé : les deux côtés doivent être
+des `Float`. `x.fixed(2)` écrit le nombre avec 2 décimales, sous forme de texte.
+:::
+
 ## `Int`
 
 Un nombre entier de 64 bits, de −9 223 372 036 854 775 808 à 9 223 372 036 854 775 807. S'écrit
