@@ -1936,7 +1936,9 @@ impl Parser<'_> {
                 });
                 let tuple_then_in = close.is_some_and(|c| self.t.get(self.pos + c + 1).is_some_and(|t| t.kind == Kind::Keyword("in")));
                 let assigns = matches!(self.t.get(self.pos).map(|t| t.kind), Some(Kind::Ident)) && matches!(self.t.get(self.pos + 1).map(|t| t.kind), Some(Kind::Sym("=" | ":=")));
-                if (self.is_sym("(") && !tuple_then_in) || assigns {
+                // The `;` of `for (…; …; …)` is what marks a C loop; without one, `(a, b)` just lacks its `in`.
+                let semicolon = self.src[self.token().span.start..self.t[self.pos..].iter().find(|t| t.kind == Kind::Newline).map_or(self.src.len(), |t| t.span.start)].contains(';');
+                if (self.is_sym("(") && !tuple_then_in && semicolon) || (assigns && semicolon) {
                     let span = self.token().span;
                     self.diags.push(Diag::new(span, t!("for_c_style")).help(t!("for_c_style_help")));
                     return Err(());
