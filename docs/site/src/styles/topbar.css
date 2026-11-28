@@ -11,7 +11,9 @@
 .kv-host { width: 100%; }
 .kv-mark { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 750; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--tb-ink); text-decoration: none; }
 .kv-mark svg { width: 1.7rem; height: 1.7rem; flex: none; }
-.kv-nav { display: flex; gap: 1.1rem; }
+.kv-nav { display: flex; gap: 1.1rem; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.kv-nav::-webkit-scrollbar { display: none; }
+.kv-tools, .kv-mark { flex: none; }
 .kv-nav a { color: var(--tb-soft); text-decoration: none; font-size: 0.95rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 .kv-nav a:hover { color: var(--tb-ink); }
 .kv-nav a[aria-current] { color: var(--tb-ink); border-bottom-color: var(--tb-accent); }
@@ -41,6 +43,9 @@
 @media (max-width: 50rem) {
   .kv-top { gap: 0.8rem; }
   .kv-nav { gap: 0.7rem; }
+}
+@media (max-width: 26rem) {
+  .kv-mark { display: none; }
 }
 @media (max-width: 34rem) {
   .kv-gh { display: none; }

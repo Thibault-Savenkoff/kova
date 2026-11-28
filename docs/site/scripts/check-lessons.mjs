@@ -27,10 +27,13 @@ for (const l of flat) {
       console.error(`✗ ${l.id} (${french ? 'fr' : 'en'}): expected ${JSON.stringify(l.expect)}, got ${JSON.stringify(out)} ${a.err}`);
     }
   }
-  const s = await run(l.starter);
-  if (s.ok && s.out.replace(/\n$/, '') === l.expect) {
-    bad++;
-    console.error(`✗ ${l.id}: the starter already passes`);
+  for (const lang of ['en', 'fr']) {
+    const starter = typeof l.starter === 'string' ? l.starter : l.starter[lang];
+    const s = await run(starter, lang === 'fr' ? 1 : 0);
+    if (s.ok && s.out.replace(/\n$/, '') === l.expect) {
+      bad++;
+      console.error(`✗ ${l.id} (${lang}): the starter already passes`);
+    }
   }
 }
 if (bad) process.exit(1);

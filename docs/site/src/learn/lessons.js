@@ -29,7 +29,7 @@ export const chapters = [
           ],
         },
         task: T('Make the program print `Hello, Kova!`', 'Fais afficher `Hello, Kova!` au programme.'),
-        starter: 'fn main {\n    // write your line here\n}\n',
+        starter: T('fn main {\n    // write your line here\n}\n', 'fn main {\n    // écris ta ligne ici\n}\n'),
         solution: 'fn main {\n    print("Hello, Kova!")\n}\n',
         expect: 'Hello, Kova!',
         hints: [

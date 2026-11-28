@@ -1,8 +1,9 @@
 // The code editor: CodeMirror 6 with Kova's colors (the same words the VS Code extension colors).
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, placeholder } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching } from '@codemirror/language';
+import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
+import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } from '@codemirror/autocomplete';
+import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { setDiagnostics } from '@codemirror/lint';
 import { tags as t, highlightTree, classHighlighter } from '@lezer/highlight';
 
@@ -47,8 +48,57 @@ const kova = StreamLanguage.define({
     stream.next();
     return null;
   },
-  languageData: { closeBrackets: { brackets: ['(', '[', '{', '"'] } },
+  languageData: {
+    closeBrackets: { brackets: ['(', '[', '{', '"', "'"] },
+    commentTokens: { line: '//' },
+    indentOnInput: /^\s*[}\])]$/,
+  },
 });
+
+// A block opens with `{` and closes with `}`: the next line is indented one step more after an opening line,
+// and a line that starts with a closing bracket goes back one step.
+const STEP = 4;
+const indenter = indentService.of((ctx, pos) => {
+  const real = ctx.state.doc.lineAt(pos); // `ctx.lineAt` may be a simulated line (a break not made yet)
+  const closing = /^\s*[}\])]/.test(ctx.lineAt(pos, -1).text);
+  const written = real.text.slice(0, pos - real.from);
+  let before = null;
+  if (!closing && written.trim()) before = written; // Enter at the end of a written line
+  else {
+    for (let n = real.number - 1; n >= 1 && before === null; n--) {
+      const prev = ctx.state.doc.line(n).text;
+      if (prev.trim()) before = prev;
+    }
+  }
+  if (before === null) return 0;
+  let indent = /^ */.exec(before)[0].length;
+  if (/[{(\[]$/.test(before.replace(/\/\/.*$/, '').trimEnd())) indent += STEP;
+  if (closing) indent -= STEP;
+  return Math.max(indent, 0);
+});
+
+// Suggestions: the words of the language, plus every name already written in the program.
+const WORDS = [...KEYWORDS, ...ATOMS, ...TYPES, 'print', 'main', 'to_string', 'length'];
+function suggest(ctx) {
+  const word = ctx.matchBefore(/[\p{L}_][\p{L}\p{N}_]*/u);
+  if (!word || (word.from === word.to && !ctx.explicit)) return null;
+  if (word.to - word.from < 2 && !ctx.explicit) return null;
+  const seen = new Set(WORDS);
+  const local = [];
+  for (const m of ctx.state.doc.toString().matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu)) {
+    if (m.index === word.from || seen.has(m[0]) || m[0].length < 3) continue;
+    seen.add(m[0]);
+    local.push(m[0]);
+  }
+  return {
+    from: word.from,
+    options: [
+      ...WORDS.map((label) => ({ label, type: KEYWORDS.has(label) ? 'keyword' : /^\p{Lu}/u.test(label) ? 'type' : 'text' })),
+      ...local.map((label) => ({ label, type: 'variable' })),
+    ],
+    validFor: /^[\p{L}\p{N}_]*$/u,
+  };
+}
 
 const colors = HighlightStyle.define([
   { tag: t.keyword, color: 'var(--c-keyword)', fontWeight: '600' },
@@ -73,6 +123,10 @@ const theme = EditorView.theme({
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink)' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--selection) !important' },
   '.cm-cursor': { borderLeftColor: 'var(--facet)', borderLeftWidth: '2px' },
+  '.cm-tooltip': { backgroundColor: 'var(--panel)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: '8px', overflow: 'hidden' },
+  '.cm-tooltip-autocomplete ul': { fontFamily: 'var(--mono)', fontSize: '0.88rem' },
+  '.cm-tooltip-autocomplete ul li': { padding: '0.15rem 0.7rem' },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--selection)', color: 'var(--ink)' },
   '.cm-matchingBracket': { backgroundColor: 'var(--selection)', outline: 'none' },
   '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--bad)', textUnderlineOffset: '4px' },
 });
@@ -88,13 +142,20 @@ export function makeEditor(parent, { doc, onRun, onChange, label }) {
         drawSelection(),
         highlightActiveLine(),
         indentOnInput(),
+        indentUnit.of(' '.repeat(STEP)),
+        indenter,
         bracketMatching(),
+        closeBrackets(),
+        autocompletion({ override: [suggest], icons: false, defaultKeymap: true }),
         kova,
         syntaxHighlighting(colors),
         theme,
         EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
         keymap.of([
           { key: 'Mod-Enter', run: () => (onRun(), true) },
+          { key: 'Mod-/', run: toggleComment },
+          ...closeBracketsKeymap,
+          ...completionKeymap,
           indentWithTab,
           ...defaultKeymap,
           ...historyKeymap,

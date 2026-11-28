@@ -111,7 +111,7 @@ const UI = {
   },
 }[lang];
 
-const pick = (x) => x[lang];
+const pick = (x) => (typeof x === 'string' ? x : x[lang]);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
@@ -299,7 +299,7 @@ function lessonView(id) {
       </nav>
   </main>`;
 
-  const { editor } = workbench({ code: saved.drafts[id] ?? lesson.starter, lesson, label: pick(lesson.title) });
+  const { editor } = workbench({ code: saved.drafts[id] ?? pick(lesson.starter), lesson, label: pick(lesson.title) });
   const hints = document.getElementById('hints');
   const hintButton = document.getElementById('hint');
   const solutionButton = document.getElementById('solution');
@@ -324,7 +324,7 @@ function lessonView(id) {
     });
   });
   document.getElementById('reset').addEventListener('click', () => {
-    editor.set(lesson.starter);
+    editor.set(pick(lesson.starter));
     editor.clearMarks();
     document.getElementById('result').innerHTML = `<p class="empty">${UI.outputEmpty}</p>`;
     editor.focus();
