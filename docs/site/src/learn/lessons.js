@@ -228,19 +228,19 @@ export const chapters = [
         text: {
           en: [
             '`match` compares a value with several patterns and runs the first that fits. A pattern can be a value (`0`), a range (`1..=9`), several values (`10, 20`) or `_` for all the others.',
-            { code: 'fn size(n: Int) -> String {\n    return match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n}' },
-            'This is also a **function**: `fn size(n: Int) -> String` takes an `Int` and gives back a `String`. You will write your own soon.',
+            { code: 'fn main {\n    let n: Int := 5\n    let size: String := match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n    print(size)\n}' },
+            'Like `if`, a `match` is a value: here it is stored in `size`. Here `n` is 5, so the pattern `1..=9` fits and `size` is `"small"`.',
           ],
           fr: [
             '`match` compare une valeur à plusieurs motifs et exécute le premier qui convient. Un motif peut être une valeur (`0`), un intervalle (`1..=9`), plusieurs valeurs (`10, 20`) ou `_` pour tous les autres.',
-            { code: 'fn size(n: Int) -> String {\n    return match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n}' },
-            'C’est aussi une **fonction** : `fn size(n: Int) -> String` prend un `Int` et rend un `String`. Tu vas bientôt écrire les tiennes.',
+            { code: 'fn main {\n    let n: Int := 5\n    let size: String := match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n    print(size)\n}' },
+            'Comme `if`, un `match` est une valeur : ici elle est rangée dans `size`. Ici `n` vaut 5, donc le motif `1..=9` convient et `size` vaut `"small"`.',
           ],
         },
-        task: T('Complete `grade` so that 90 or more is `A`, 80 to 89 is `B`, 70 to 79 is `C`, and anything else is `F`. The program prints the grades of 95, 83, 71 and 40.', 'Complète `grade` : 90 ou plus donne `A`, 80 à 89 `B`, 70 à 79 `C`, et le reste `F`. Le programme affiche les notes de 95, 83, 71 et 40.'),
-        starter: 'fn grade(score: Int) -> String {\n    return match score {\n        _ => "F"\n    }\n}\n\nfn main {\n    print(grade(95))\n    print(grade(83))\n    print(grade(71))\n    print(grade(40))\n}\n',
-        solution: 'fn grade(score: Int) -> String {\n    return match score {\n        90..=100 => "A"\n        80..=89 => "B"\n        70..=79 => "C"\n        _ => "F"\n    }\n}\n\nfn main {\n    print(grade(95))\n    print(grade(83))\n    print(grade(71))\n    print(grade(40))\n}\n',
-        expect: 'A\nB\nC\nF',
+        task: T('`score` is 83. Fill in the `match` so that 90 or more gives `A`, 80 to 89 `B`, 70 to 79 `C`, and anything else `F`, then print the grade.', '`score` vaut 83. Complète le `match` : 90 ou plus donne `A`, 80 à 89 `B`, 70 à 79 `C`, et le reste `F`, puis affiche la note.'),
+        starter: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        _ => "F"\n    }\n    print(grade)\n}\n',
+        solution: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        90..=100 => "A"\n        80..=89 => "B"\n        70..=79 => "C"\n        _ => "F"\n    }\n    print(grade)\n}\n',
+        expect: 'B',
         hints: [
           T('A range whose end is included is written with `..=`.', 'Un intervalle dont la fin est comprise s’écrit avec `..=`.'),
           T('One line per grade before the final `_`: the first pattern that fits wins.', 'Une ligne par note avant le `_` final : le premier motif qui convient gagne.'),
