@@ -244,7 +244,7 @@ export const chapters = [
             'Comme `if`, un `match` est une valeur : ici elle est rangée dans `size`. Ici `n` vaut 5, donc le motif `1..=9` convient et `size` vaut `"small"`.',
           ],
         },
-        task: T('`score` is 83. Fill in the `match` so that 90 or more gives `A`, 80 to 89 `B`, 70 to 79 `C`, and anything else `F`, then print the grade.', '`score` vaut 83. Complète le `match` : 90 ou plus donne `A`, 80 à 89 `B`, 70 à 79 `C`, et le reste `F`, puis affiche la note.'),
+        task: T('`score` is 83. Fill in the `match` so that 90 to 100 gives `A`, 80 to 89 `B`, 70 to 79 `C`, and anything else `F`, then print the grade.', '`score` vaut 83. Complète le `match` : 90 à 100 donne `A`, 80 à 89 `B`, 70 à 79 `C`, et le reste `F`, puis affiche la note.'),
         starter: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        _ => "F"\n    }\n    print(grade)\n}\n',
         solution: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        90..=100 => "A"\n        80..=89 => "B"\n        70..=79 => "C"\n        _ => "F"\n    }\n    print(grade)\n}\n',
         expect: 'B',
