@@ -227,6 +227,7 @@ function workbench({ code, lesson, label }) {
     label,
     onRun: go,
     onChange: (text) => {
+      queueMicrotask(() => editor.clearMarks()); // an error shown for the old text would lie once it changes
       if (lesson) saved.drafts[lesson.id] = text;
       else if (!document.querySelector('.hero')) saved.play = text;
       save();
