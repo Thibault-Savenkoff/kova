@@ -199,6 +199,7 @@ lang fr {
     habit_not := "écrivez `!x`"
     habit_increment := "écrivez `x {sign}= 1`"
     habit_power := "écrivez `x.pow(n)`"
+    habit_greater_equal := "« supérieur ou égal » s’écrit `>=` (le `>` d’abord) : `if age >= 18 \{ … \}`"
     habit_default := "écrivez `x else valeur`"
     habit_not_equal := "écrivez `!=`"
     habit_ternary := "il n’y a pas de `? :` : écrivez `if condition \{ a \} else \{ b \}`, qui est une valeur"

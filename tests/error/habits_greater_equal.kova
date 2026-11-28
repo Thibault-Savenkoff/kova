@@ -1,0 +1,8 @@
+// error: `{` expected, found `=>`
+// error: help: "greater or equal" is written `>=` (the `>` first): `if age >= 18 { … }`
+fn main {
+    let age: Int := 15
+    if age => 18 {
+        print("adult")
+    }
+}

@@ -304,6 +304,17 @@ impl Parser<'_> {
         });
         Err(())
     }
+    /// Whether the current line began with `if` / `while` and no `{` came since: a condition.
+    fn in_condition(&self) -> bool {
+        for t in self.t[..self.pos].iter().rev() {
+            match t.kind {
+                Kind::Newline | Kind::Sym("{" | "}") => return false,
+                Kind::Keyword("if" | "while") => return true,
+                _ => {}
+            }
+        }
+        false
+    }
     /// What to write instead, when the error comes from a habit of another language.
     fn habit(&self) -> Option<String> {
         let word = |back: usize| self.pos.checked_sub(back).map_or(String::new(), |p| self.text(self.t[p].span));
@@ -320,6 +331,8 @@ impl Parser<'_> {
             // `x: Int` alone at the start of a line: a variable needs `let`.
             (_, ":") if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident && (self.pos == 1 || matches!(self.t[self.pos - 2].kind, Kind::Newline | Kind::Sym("{" | "}"))) => t!("habit_declare", name = before),
             (_, "in") => t!("habit_in", name = before),
+            // `if age => 18`: "greater or equal" is written `>=` (the sign first).
+            (_, "=>") if self.in_condition() => t!("habit_greater_equal"),
             (_, "=>") if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident => t!("habit_block_type", name = before),
             (_, "and") => t!("habit_and"),
             (_, "or") => t!("habit_or"),
