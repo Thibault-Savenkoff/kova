@@ -32,6 +32,7 @@ const UI = {
     outputEmpty: 'Press Run (or Ctrl+Enter): the output appears here.',
     task: 'Your turn',
     example: 'Example:',
+    answer: 'What Kova answers:',
     toExercise: 'Go to the exercise',
     backToCourse: 'Review the lesson',
     good: 'Correct. The output is exactly what the lesson asks for.',
@@ -83,6 +84,7 @@ const UI = {
     outputEmpty: 'Appuie sur Exécuter (ou Ctrl+Entrée) : la sortie apparaît ici.',
     task: 'À toi de jouer',
     example: 'Exemple\u00a0:',
+    answer: 'Ce que répond Kova\u00a0:',
     toExercise: 'Passer à l’exercice',
     backToCourse: 'Revoir le cours',
     good: 'Correct. La sortie est exactement celle que demande la leçon.',
@@ -278,7 +280,7 @@ function courseView(id) {
   const chapter = chapters.find((c) => c.id === lesson.chapter);
   const prev = flat[i - 1];
   const body = pick(lesson.text)
-    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>`))
+    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>${p.run ? `<p class="sample-label">${UI.answer}</p><div class="live" data-code="${esc(p.code)}"></div>` : ''}`))
     .join('');
   root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblingsOf(chapter, id)}</div>`)}
   <main class="lesson course-only">
@@ -292,6 +294,11 @@ function courseView(id) {
       <a class="button primary" href="#/${id}/exo">${UI.toExercise} →</a>
     </nav>
   </main>`;
+  // An example marked `run` shows what the real compiler answers, in the reader's language.
+  root.querySelectorAll('.live').forEach(async (box) => {
+    const r = await run(box.dataset.code, { french: lang === 'fr' });
+    if (box.isConnected) box.innerHTML = output(r).html;
+  });
 }
 
 // Step 2: the exercise: the task, the editor, the hints.

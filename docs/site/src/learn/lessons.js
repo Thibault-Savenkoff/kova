@@ -66,12 +66,16 @@ export const chapters = [
         title: T('Reading an error', 'Lire une erreur'),
         text: {
           en: [
-            'Errors are normal, and Kova’s are written to help. Press **Run** on this program and read what comes back: it says what is wrong, shows the exact place, and often tells you what to write.',
+            'Errors are normal, and Kova’s are written to help. Here is a program with a mistake; Kova runs it and answers:',
+            { code: 'fn main {\n    let price := 5\n    print(price)\n}', run: true },
+            'Read it from top to bottom: the first line says what is wrong, `-->` gives the exact place (line 2, column 9), the drawing underlines the culprit, and the line `= help:` often says what to write.',
             'Kova asks you to **write the type** of every variable, here `Int` for whole numbers. Types are the most useful thing to know about a name, so they are written where the name is born.',
             { code: 'let price: Int := 5' },
           ],
           fr: [
-            'Les erreurs sont normales, et celles de Kova sont écrites pour aider. Appuie sur **Exécuter** et lis la réponse : elle dit ce qui ne va pas, montre l’endroit exact, et dit souvent quoi écrire.',
+            'Les erreurs sont normales, et celles de Kova sont écrites pour aider. Voici un programme avec une faute ; Kova l’exécute et répond :',
+            { code: 'fn main {\n    let price := 5\n    print(price)\n}', run: true },
+            'Lis-la de haut en bas : la première ligne dit ce qui ne va pas, `-->` donne l’endroit exact (ligne 2, colonne 9), le dessin souligne le coupable, et la ligne `= aide :` dit souvent quoi écrire.',
             'Kova demande d’**écrire le type** de chaque variable, ici `Int` pour les nombres entiers. Le type est ce qu’il y a de plus utile à savoir sur un nom : on l’écrit là où le nom naît.',
             { code: 'let price: Int := 5' },
           ],
@@ -480,12 +484,14 @@ export const chapters = [
           en: [
             'An `enum` says a value is **one of** several cases, and each case may carry data. `match` then handles every case, and the compiler refuses a program that forgets one.',
             { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}' },
-            'Try removing the `.Rect` line and press **Run**: the error says which case is missing.',
+            'If a case is forgotten, the compiler says which one:',
+            { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n    }\n}\n\nfn main {\n    print(area(Shape.Circle(2.0)))\n}', run: true },
           ],
           fr: [
             'Un `enum` dit qu’une valeur est **l’un de** plusieurs cas, et chaque cas peut porter des données. `match` traite alors chaque cas, et le compilateur refuse un programme qui en oublie un.',
             { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}' },
-            'Essaie de retirer la ligne `.Rect` puis appuie sur **Exécuter** : l’erreur dit quel cas manque.',
+            'Si un cas est oublié, le compilateur dit lequel :',
+            { code: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n    }\n}\n\nfn main {\n    print(area(Shape.Circle(2.0)))\n}', run: true },
           ],
         },
         task: T('Add a `Triangle(base: Float, height: Float)` case. Its area is `base * height / 2.0`. The program prints `6.0`.', 'Ajoute un cas `Triangle(base: Float, height: Float)`. Son aire vaut `base * height / 2.0`. Le programme affiche `6.0`.'),

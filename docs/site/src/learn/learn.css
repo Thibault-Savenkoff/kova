@@ -258,3 +258,7 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 .lesson.course-only { display: block; max-width: 46rem; }
 .lesson.course-only .story { max-width: none; }
 .lesson.course-only .pager { max-width: none; margin-top: 2rem; }
+
+/* A live answer under an example in the course. */
+.live { margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--paper) 55%, var(--panel)); min-height: 2.4rem; }
+.live pre { margin: 0; white-space: pre-wrap; font-size: 0.88rem; }
