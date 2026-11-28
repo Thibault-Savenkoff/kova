@@ -78,7 +78,9 @@ const indenter = indentService.of((ctx, pos) => {
 });
 
 // Suggestions: the words of the language, plus every name already written in the program.
-const WORDS = [...KEYWORDS, ...ATOMS, ...TYPES, 'print', 'main', 'to_string', 'length'];
+const WORDS = [...KEYWORDS, ...ATOMS, ...TYPES, 'print', 'main'];
+// Offered after a dot: the everyday methods of numbers, texts, lists and maps.
+const METHODS = 'to_string to_int to_float to_upper to_lower length trim split words chars lines contains starts_with ends_with replace find repeat join reversed padded add remove sorted filter map fold each any all keys values abs pow sqrt min max floor ceil round div_euclid rem_euclid divmod gcd'.split(' ');
 function suggest(ctx) {
   const word = ctx.matchBefore(/[\p{L}_][\p{L}\p{N}_]*/u);
   if (!word || (word.from === word.to && !ctx.explicit)) return null;
@@ -89,6 +91,9 @@ function suggest(ctx) {
     if (m.index === word.from || seen.has(m[0]) || m[0].length < 3) continue;
     seen.add(m[0]);
     local.push(m[0]);
+  }
+  if (ctx.state.sliceDoc(word.from - 1, word.from) === '.') {
+    return { from: word.from, options: METHODS.map((label) => ({ label, type: 'method' })), validFor: /^[\p{L}\p{N}_]*$/u };
   }
   return {
     from: word.from,
