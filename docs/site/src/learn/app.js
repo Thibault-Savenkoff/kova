@@ -32,6 +32,8 @@ const UI = {
     outputEmpty: 'Press Run (or Ctrl+Enter): the output appears here.',
     task: 'Your turn',
     example: 'Example:',
+    toExercise: 'Go to the exercise',
+    backToCourse: 'Review the lesson',
     good: 'Correct. The output is exactly what the lesson asks for.',
     different: 'Not quite yet. Compare:',
     expected: 'Expected',
@@ -81,6 +83,8 @@ const UI = {
     outputEmpty: 'Appuie sur Exécuter (ou Ctrl+Entrée) : la sortie apparaît ici.',
     task: 'À toi de jouer',
     example: 'Exemple\u00a0:',
+    toExercise: 'Passer à l’exercice',
+    backToCourse: 'Revoir le cours',
     good: 'Correct. La sortie est exactement celle que demande la leçon.',
     different: 'Pas encore tout à fait. Compare :',
     expected: 'Attendu',
@@ -262,24 +266,47 @@ function workbench({ code, lesson, label }) {
 
 // ---------------------------------------------------------------- a lesson
 
-function lessonView(id) {
+const siblingsOf = (chapter, id) =>
+  chapter.lessons
+    .map((l) => `<a href="#/${l.id}" class="${l.id === id ? 'here' : ''}" aria-label="${esc(pick(l.title))}" title="${esc(pick(l.title))}">${gem(saved.done[l.id] ? 'done' : l.id === id ? 'now' : 'todo')}</a>`)
+    .join('');
+
+// Step 1 of a lesson: the course, with its examples and no editor, so that nothing is there to copy.
+function courseView(id) {
   const i = flat.findIndex((l) => l.id === id);
   const lesson = flat[i];
   const chapter = chapters.find((c) => c.id === lesson.chapter);
   const prev = flat[i - 1];
-  const next = flat[i + 1];
   const body = pick(lesson.text)
     .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>`))
     .join('');
-  const siblings = chapter.lessons
-    .map((l) => `<a href="#/${l.id}" class="${l.id === id ? 'here' : ''}" aria-label="${esc(pick(l.title))}" title="${esc(pick(l.title))}">${gem(saved.done[l.id] ? 'done' : l.id === id ? 'now' : 'todo')}</a>`)
-    .join('');
-  root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblings}</div>`)}
-  <main class="lesson">
+  root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblingsOf(chapter, id)}</div>`)}
+  <main class="lesson course-only">
     <article class="story">
       <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
       <h1>${pick(lesson.title)}</h1>
       ${body}
+    </article>
+    <nav class="pager">
+      ${prev ? `<a class="button" href="#/${prev.id}">← ${UI.prev}</a>` : '<span></span>'}
+      <a class="button primary" href="#/${id}/exo">${UI.toExercise} →</a>
+    </nav>
+  </main>`;
+}
+
+// Step 2: the exercise: the task, the editor, the hints.
+function lessonView(id) {
+  const i = flat.findIndex((l) => l.id === id);
+  const lesson = flat[i];
+  const chapter = chapters.find((c) => c.id === lesson.chapter);
+  const next = flat[i + 1];
+  root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblingsOf(chapter, id)}</div>`)}
+  <main class="lesson">
+    <article class="story">
+      <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
+      <h1>${pick(lesson.title)}</h1>
+      <p><a class="back-course" href="#/${id}">← ${UI.backToCourse}</a></p>
+      <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="helps">
         <div id="hints"></div>
         <div class="help-actions">
@@ -292,14 +319,13 @@ function lessonView(id) {
     </article>
     <section class="bench" aria-label="Editor">
       <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="run" id="run" type="button">${UI.run}</button></div>
-      <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="editor" id="editor"></div>
       <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
     </section>
-      <nav class="pager">
-        ${prev ? `<a class="button" href="#/${prev.id}">← ${UI.prev}</a>` : '<span></span>'}
-        ${next ? `<a class="button ${saved.done[id] ? 'primary' : ''}" id="next" href="#/${next.id}">${UI.next} →</a>` : `<a class="button ${saved.done[id] ? 'primary' : ''}" href="#/">${UI.finish}</a>`}
-      </nav>
+    <nav class="pager">
+      <span></span>
+      ${next ? `<a class="button ${saved.done[id] ? 'primary' : ''}" id="next" href="#/${next.id}">${UI.next} →</a>` : `<a class="button ${saved.done[id] ? 'primary' : ''}" href="#/">${UI.finish}</a>`}
+    </nav>
   </main>`;
 
   const { editor } = workbench({ code: saved.drafts[id] ?? pick(lesson.starter), lesson, label: pick(lesson.title) });
@@ -359,9 +385,11 @@ document.addEventListener('solved', ({ detail }) => {
 });
 
 function route() {
-  const hash = location.hash.replace(/^#\/?/, '');
+  const full = location.hash.replace(/^#\/?/, '');
+  const exercise = full.endsWith('/exo');
+  const hash = exercise ? full.slice(0, -4) : full;
   if (hash === 'play') playground();
-  else if (flat.some((l) => l.id === hash)) lessonView(hash);
+  else if (flat.some((l) => l.id === hash)) (exercise ? lessonView : courseView)(hash);
   else home();
   window.scrollTo(0, 0);
   document.title = (hash && flat.find((l) => l.id === hash) ? pick(flat.find((l) => l.id === hash).title) + ' · ' : '') + 'Kova';
