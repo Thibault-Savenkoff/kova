@@ -262,3 +262,6 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 /* A live answer under an example in the course. */
 .live { margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--paper) 55%, var(--panel)); min-height: 2.4rem; }
 .live pre { margin: 0; white-space: pre-wrap; font-size: 0.88rem; }
+
+/* Code is shown as typed: no ligatures (`!=` must not look like one symbol). */
+code, pre, kbd, samp, .cm-editor, .expressive-code { font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0; }
