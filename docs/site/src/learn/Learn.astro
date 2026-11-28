@@ -23,8 +23,8 @@ const description =
     <link rel="icon" href={`${base}/favicon.svg`} />
     <script is:inline>
       try {
-        const t = localStorage.getItem('kova-learn-theme');
-        if (t) document.documentElement.dataset.theme = t;
+        const t = localStorage.getItem('starlight-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
       } catch (e) {}
     </script>
   </head>

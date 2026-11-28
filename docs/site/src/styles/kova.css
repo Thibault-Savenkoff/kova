@@ -1,3 +1,4 @@
+@import './topbar.css';
 @import './fonts.css';
 /* Third-level headings stay readable without competing with the section above them. */
 :root {

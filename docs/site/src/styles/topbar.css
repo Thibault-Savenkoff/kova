@@ -1,0 +1,49 @@
+/* The site-wide header. Colors come from the course's tokens when they exist, else from Starlight's. */
+.kv-top {
+  --tb-ink: var(--ink, var(--sl-color-white));
+  --tb-soft: var(--ink-soft, var(--sl-color-gray-2));
+  --tb-line: var(--line, var(--sl-color-gray-5));
+  --tb-panel: var(--panel, var(--sl-color-bg));
+  --tb-accent: var(--facet, var(--sl-color-accent));
+  --tb-focus: var(--facet-2, var(--sl-color-accent-high));
+  display: flex; align-items: center; gap: 1.4rem; width: 100%; min-width: 0;
+  font-family: var(--sans, var(--__sl-font));
+}
+.kv-host { width: 100%; }
+.kv-mark { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 750; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--tb-ink); text-decoration: none; }
+.kv-mark svg { width: 1.7rem; height: 1.7rem; flex: none; }
+.kv-nav { display: flex; gap: 1.1rem; }
+.kv-nav a { color: var(--tb-soft); text-decoration: none; font-size: 0.95rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
+.kv-nav a:hover { color: var(--tb-ink); }
+.kv-nav a[aria-current] { color: var(--tb-ink); border-bottom-color: var(--tb-accent); }
+.kv-tools { margin-left: auto; display: flex; gap: 0.5rem; }
+.kv-pill {
+  display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.6rem;
+  border: 1px solid var(--tb-line); border-radius: 999px; background: var(--tb-panel);
+  color: var(--tb-soft); font: inherit; font-size: 0.85rem; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.kv-pill:hover { color: var(--tb-ink); border-color: var(--tb-accent); }
+.kv-top :focus-visible { outline: 2px solid var(--tb-focus); outline-offset: 2px; }
+
+.kv-search { width: min(40rem, calc(100vw - 2rem)); max-height: min(34rem, 80vh); margin: 8vh auto 0; padding: 0; border: 1px solid var(--tb-line); border-radius: 14px; background: var(--tb-panel); color: var(--tb-ink); box-shadow: 0 24px 60px rgba(8, 28, 40, 0.28); overflow: hidden; }
+.kv-search::backdrop { background: rgba(6, 22, 32, 0.45); backdrop-filter: blur(2px); }
+.kv-search[open] { display: flex; flex-direction: column; }
+.kv-search form { margin: 0; }
+.kv-search input { width: 100%; box-sizing: border-box; padding: 1rem 1.2rem; border: 0; border-bottom: 1px solid var(--tb-line); background: transparent; color: var(--tb-ink); font: inherit; font-size: 1.05rem; outline: none; }
+.kv-results { overflow-y: auto; padding: 0.4rem; }
+.kv-results a { display: block; padding: 0.6rem 0.8rem; border-radius: 8px; color: var(--tb-ink); text-decoration: none; }
+.kv-results a:hover, .kv-results a:focus-visible { background: color-mix(in srgb, var(--tb-accent) 14%, transparent); }
+.kv-results strong { display: block; font-weight: 650; }
+.kv-results span { display: block; margin-top: 0.15rem; color: var(--tb-soft); font-size: 0.88rem; line-height: 1.4; }
+.kv-results mark { background: transparent; color: var(--tb-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--tb-accent); }
+.kv-none { margin: 0; padding: 1rem; color: var(--tb-soft); }
+
+@media (max-width: 50rem) {
+  .kv-top { gap: 0.8rem; }
+  .kv-nav { gap: 0.7rem; }
+  .kv-nav a:last-child { display: none; }
+}
+@media (max-width: 34rem) {
+  .kv-nav a[data-nav='docs'], .kv-gh { display: none; }
+  .kv-mark span { display: none; }
+}

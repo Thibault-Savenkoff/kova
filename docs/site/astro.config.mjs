@@ -34,6 +34,7 @@ export default defineConfig({
       },
       logo: { src: './src/assets/kova.svg' },
       customCss: ['./src/styles/kova.css'],
+      components: { Header: './src/components/Header.astro' },
       favicon: '/favicon.svg',
       // First visit only: a browser set to French opens the French pages. After that, the
       // language picker decides, so someone who switches back to English stays there.

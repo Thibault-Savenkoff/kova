@@ -3,11 +3,11 @@ import './learn.css';
 import { chapters, flat } from './lessons.js';
 import { makeEditor, highlight } from './editor.js';
 import { makeRunner } from './runner.js';
+import { topbar, wireTopbar } from './topbar.js';
 
 const root = document.getElementById('learn');
 const lang = root.dataset.lang === 'fr' ? 'fr' : 'en';
 const base = root.dataset.base;
-const other = root.dataset.other;
 const run = makeRunner(root.dataset.wasm);
 
 // ---------------------------------------------------------------- text
@@ -139,25 +139,7 @@ const gem = (state) => `<svg class="gem gem-${state}" viewBox="0 0 24 24" aria-h
   <path class="g-bottom" d="M1.5 12H22.5L12 22.5Z"/>
 </svg>`;
 
-const wordmark = `<a class="mark" href="${base}/learn/" aria-label="Kova">
-  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 31 16 16 31 1 16Z" fill="#2f6f8f"/><path d="M16 4 28 16 16 28 4 16Z" fill="#3d8fb8"/><path d="M12 9V23M12 16 19 9M13.5 15 19.5 23" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-  <span>Kova</span></a>`;
-
-function topbar(extra = '') {
-  return `<header class="top">
-    ${wordmark}
-    <nav aria-label="Course">
-      <a href="#/">${UI.home}</a>
-      <a href="#/play">${UI.play}</a>
-      <a href="${base}${lang === 'fr' ? '/fr' : ''}/guide/values/">${UI.docs}</a>
-    </nav>
-    ${extra}
-    <div class="tools">
-      <a class="pill" href="${other}" hreflang="${lang === 'fr' ? 'en' : 'fr'}" id="switch-lang">${lang === 'fr' ? 'EN' : 'FR'}</a>
-      <button class="pill" id="theme" type="button" aria-label="${UI.theme}" title="${UI.theme}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4Z" fill="currentColor"/></svg></button>
-    </div>
-  </header>`;
-}
+const header = (current, extra = '') => `<header class="kv-bar">${topbar({ base, lang, current, extra })}</header>`;
 
 function output(r, expect) {
   // What the page shows in the output panel for a finished run.
@@ -184,7 +166,7 @@ function home() {
   const n = doneCount();
   const nextLesson = flat.find((l) => !saved.done[l.id]) ?? flat[0];
   const label = n > 0 && n < flat.length ? UI.resume : UI.start;
-  root.innerHTML = `${topbar()}
+  root.innerHTML = `${header('course')}
   <main class="home">
     <section class="hero">
       <div class="hero-text">
@@ -289,7 +271,7 @@ function lessonView(id) {
   const siblings = chapter.lessons
     .map((l) => `<a href="#/${l.id}" class="${l.id === id ? 'here' : ''}" aria-label="${esc(pick(l.title))}" title="${esc(pick(l.title))}">${gem(saved.done[l.id] ? 'done' : l.id === id ? 'now' : 'todo')}</a>`)
     .join('');
-  root.innerHTML = `${topbar(`<div class="siblings" aria-label="${pick(chapter.title)}">${siblings}</div>`)}
+  root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblings}</div>`)}
   <main class="lesson">
     <article class="story">
       <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
@@ -352,7 +334,7 @@ function lessonView(id) {
 // ---------------------------------------------------------------- the playground
 
 function playground() {
-  root.innerHTML = `${topbar()}
+  root.innerHTML = `${header('play')}
   <main class="play">
     <p class="free">${UI.free}</p>
     <section class="bench" aria-label="Editor">
@@ -380,17 +362,7 @@ function route() {
   else home();
   window.scrollTo(0, 0);
   document.title = (hash && flat.find((l) => l.id === hash) ? pick(flat.find((l) => l.id === hash).title) + ' · ' : '') + 'Kova';
-  const toggle = document.getElementById('theme');
-  toggle?.addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-    try {
-      localStorage.setItem('kova-learn-theme', document.documentElement.dataset.theme);
-    } catch {}
-  });
-  // The language link keeps the lesson.
-  const sw = document.getElementById('switch-lang');
-  if (sw) sw.href = other + location.hash;
+  wireTopbar(root, { base, lang });
 }
 addEventListener('hashchange', route);
 route();

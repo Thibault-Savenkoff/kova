@@ -1,0 +1,15 @@
+---
+// Replaces Starlight's header with the site-wide one (the course draws the very same markup).
+import { topbar } from '../learn/topbar.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const lang = Astro.currentLocale === 'fr' ? 'fr' : 'en';
+const html = topbar({ base, lang, current: 'docs' });
+---
+
+<div class="kv-host" set:html={html} data-base={base} data-lang={lang} />
+
+<script>
+  import { wireTopbar } from '../learn/topbar.js';
+  const host = document.querySelector<HTMLElement>('.kv-host');
+  if (host) wireTopbar(host, { base: host.dataset.base!, lang: host.dataset.lang as 'en' | 'fr' });
+</script>
