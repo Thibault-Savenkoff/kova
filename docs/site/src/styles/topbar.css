@@ -30,6 +30,7 @@
 .kv-search[open] { display: flex; flex-direction: column; }
 .kv-search form { margin: 0; }
 .kv-search input { width: 100%; box-sizing: border-box; padding: 1rem 1.2rem; border: 0; border-bottom: 1px solid var(--tb-line); background: transparent; color: var(--tb-ink); font: inherit; font-size: 1.05rem; outline: none; }
+.kv-search input:focus-visible { outline: none; }
 .kv-results { overflow-y: auto; padding: 0.4rem; }
 .kv-results a { display: block; padding: 0.6rem 0.8rem; border-radius: 8px; color: var(--tb-ink); text-decoration: none; }
 .kv-results a:hover, .kv-results a:focus-visible { background: color-mix(in srgb, var(--tb-accent) 14%, transparent); }
