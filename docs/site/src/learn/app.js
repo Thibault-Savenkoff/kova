@@ -31,6 +31,7 @@ const UI = {
     output: 'Output',
     outputEmpty: 'Press Run (or Ctrl+Enter): the output appears here.',
     task: 'Your turn',
+    example: 'Example',
     good: 'Correct. The output is exactly what the lesson asks for.',
     different: 'Not quite yet. Compare:',
     expected: 'Expected',
@@ -79,6 +80,7 @@ const UI = {
     output: 'Sortie',
     outputEmpty: 'Appuie sur Exécuter (ou Ctrl+Entrée) : la sortie apparaît ici.',
     task: 'À toi de jouer',
+    example: 'Exemple',
     good: 'Correct. La sortie est exactement celle que demande la leçon.',
     different: 'Pas encore tout à fait. Compare :',
     expected: 'Attendu',
@@ -267,7 +269,7 @@ function lessonView(id) {
   const prev = flat[i - 1];
   const next = flat[i + 1];
   const body = pick(lesson.text)
-    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<pre class="sample"><code>${highlight(p.code)}</code></pre>`))
+    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>`))
     .join('');
   const siblings = chapter.lessons
     .map((l) => `<a href="#/${l.id}" class="${l.id === id ? 'here' : ''}" aria-label="${esc(pick(l.title))}" title="${esc(pick(l.title))}">${gem(saved.done[l.id] ? 'done' : l.id === id ? 'now' : 'todo')}</a>`)
@@ -278,7 +280,6 @@ function lessonView(id) {
       <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
       <h1>${pick(lesson.title)}</h1>
       ${body}
-      <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="helps">
         <div id="hints"></div>
         <div class="help-actions">
@@ -291,6 +292,7 @@ function lessonView(id) {
     </article>
     <section class="bench" aria-label="Editor">
       <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="run" id="run" type="button">${UI.run}</button></div>
+      <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="editor" id="editor"></div>
       <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
     </section>

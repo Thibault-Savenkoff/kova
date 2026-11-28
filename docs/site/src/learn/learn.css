@@ -250,3 +250,10 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 @media (pointer: coarse) {
   .cm-editor .cm-scroller { font-size: 16px !important; }
 }
+
+/* The task sits above the editor; the example in the text is labelled, so nobody copies it for the task. */
+.bench > .task { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 0.7rem 1rem; }
+.bench > .task h2 { font-size: 0.92rem; }
+.bench > .task p { font-size: 0.92rem; }
+.sample-label { margin: 1rem 0 0.25rem; font-size: 0.85rem; color: var(--ink-soft); font-weight: 650; }
+.sample-label + .sample { margin-top: 0; }
