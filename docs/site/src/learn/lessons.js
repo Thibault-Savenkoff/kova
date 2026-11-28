@@ -56,6 +56,7 @@ export const chapters = [
         starter: 'fn main {\n    \n}\n',
         solution: T('fn main {\n    print("The answer")\n    print(6 * 7)\n}\n', 'fn main {\n    print("La réponse")\n    print(6 * 7)\n}\n'),
         expect: T('The answer\n42', 'La réponse\n42'),
+        needs: [{ re: '\\d\\s*\\*\\s*\\d', say: T('Use a calculation (`6 * 7`), not its result.', 'Utilise un calcul (`6 * 7`), pas son résultat.') }],
         hints: [
           T('Two `print` lines, one under the other.', 'Deux lignes `print`, l’une sous l’autre.'),
           T('A text goes between quotes, a calculation does not: what the second `print` shows is not a text.', 'Un texte se met entre guillemets, un calcul non : ce que montre le second `print` n’est pas un texte.'),
@@ -84,6 +85,7 @@ export const chapters = [
         starter: 'fn main {\n    let x := 5\n    print(x)\n}\n',
         solution: 'fn main {\n    let x: Int := 5\n    print(x)\n}\n',
         expect: '5',
+        checks: [[['let x: Int := 5', 'let x: Int := 9']]],
         hints: [
           T('Look at the line `= help:` in the error: it gives the fix.', 'Regarde la ligne `= aide :` de l’erreur : elle donne la correction.'),
           T('The type of a whole number is `Int`: it goes after the name, separated by a colon.', 'Le type d’un nombre entier est `Int` : il se met après le nom, séparé par deux-points.'),
@@ -119,6 +121,7 @@ export const chapters = [
         starter: 'fn main {\n    var points: Int := 10\n    \n}\n',
         solution: 'fn main {\n    var points: Int := 10\n    points += 5\n    print("Points: {points}")\n}\n',
         expect: 'Points: 15',
+        checks: [[['var points: Int := 10', 'var points: Int := 20']]],
         hints: [
           T('There is a short form that adds to a variable and stores the result in it: `+=`.', 'Il existe une forme courte qui ajoute à une variable et range le résultat dedans : `+=`.'),
           T('To put a variable inside a text, wrap its name in braces: `"… {name}"`.', 'Pour mettre une variable dans un texte, entoure son nom d’accolades : `"… {nom}"`.'),
@@ -143,6 +146,7 @@ export const chapters = [
         starter: 'fn main {\n    let a: Int := 7\n    let b: Int := 2\n    let average: Float := 0.0\n    print(average)\n}\n',
         solution: 'fn main {\n    let a: Int := 7\n    let b: Int := 2\n    let average: Float := (a.to_float + b.to_float) / 2.0\n    print(average)\n}\n',
         expect: '4.5',
+        checks: [[['let a: Int := 7', 'let a: Int := 10'], ['let b: Int := 2', 'let b: Int := 4']], [['let a: Int := 7', 'let a: Int := 1']]],
         hints: [
           T('Kova never mixes `Int` and `Float`: a `Float` must be in play before you divide (there is a `to_…` method).', 'Kova ne mélange jamais `Int` et `Float` : il faut qu’un `Float` soit en jeu avant de diviser (il existe une méthode `to_…`).'),
           T('Add them first, in parentheses, then divide by a `Float` number.', 'Additionne-les d’abord, entre parenthèses, puis divise par un nombre `Float`.'),
@@ -167,6 +171,7 @@ export const chapters = [
         starter: 'fn main {\n    let city: String := "Montpellier"\n    \n}\n',
         solution: 'fn main {\n    let city: String := "Montpellier"\n    print(city.to_upper)\n    print(city.length)\n}\n',
         expect: 'MONTPELLIER\n11',
+        checks: [[['"Montpellier"', '"Paris"']]],
         hints: [
           T('One method turns a text into capitals, another counts its characters: see the String page of the documentation.', 'Une méthode met un texte en majuscules, une autre compte ses caractères : regarde la page String de la documentation.'),
         ],
@@ -195,6 +200,7 @@ export const chapters = [
         starter: 'fn main {\n    let age: Int := 15\n    \n}\n',
         solution: T('fn main {\n    let age: Int := 15\n    if age >= 18 {\n        print("adult")\n    } else if age >= 13 {\n        print("teen")\n    } else {\n        print("child")\n    }\n}\n', 'fn main {\n    let age: Int := 15\n    if age >= 18 {\n        print("adulte")\n    } else if age >= 13 {\n        print("ado")\n    } else {\n        print("enfant")\n    }\n}\n'),
         expect: T('teen', 'ado'),
+        checks: [[['let age: Int := 15', 'let age: Int := 20']], [['let age: Int := 15', 'let age: Int := 5']], [['let age: Int := 15', 'let age: Int := 13']], [['let age: Int := 15', 'let age: Int := 18']]],
         hints: [
           T('Test the highest limit first: the first condition that is true wins.', 'Teste la limite la plus haute en premier : la première condition vraie gagne.'),
           T('Chain the other cases with `else if`, and finish with a plain `else` for everything else.', 'Enchaîne les autres cas avec `else if`, et finis par un simple `else` pour tout le reste.'),
@@ -217,6 +223,7 @@ export const chapters = [
         starter: T('fn main {\n    let n: Int := 7\n    let kind: String := ""\n    print("{n} is {kind}")\n}\n', 'fn main {\n    let n: Int := 7\n    let kind: String := ""\n    print("{n} est {kind}")\n}\n'),
         solution: T('fn main {\n    let n: Int := 7\n    let kind: String := if n % 2 = 0 { "even" } else { "odd" }\n    print("{n} is {kind}")\n}\n', 'fn main {\n    let n: Int := 7\n    let kind: String := if n % 2 = 0 { "pair" } else { "impair" }\n    print("{n} est {kind}")\n}\n'),
         expect: T('7 is odd', '7 est impair'),
+        checks: [[['let n: Int := 7', 'let n: Int := 8']]],
         hints: [
           T('An even number leaves nothing when divided by 2: `%` gives the remainder.', 'Un nombre pair ne laisse rien dans la division par 2 : `%` donne le reste.'),
           T('An `if … else …` is a value: it can sit on the right of `:=`.', 'Un `if … else …` est une valeur : on peut l’écrire à droite de `:=`.'),
@@ -241,6 +248,7 @@ export const chapters = [
         starter: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        _ => "F"\n    }\n    print(grade)\n}\n',
         solution: 'fn main {\n    let score: Int := 83\n    let grade: String := match score {\n        90..=100 => "A"\n        80..=89 => "B"\n        70..=79 => "C"\n        _ => "F"\n    }\n    print(grade)\n}\n',
         expect: 'B',
+        checks: [[['let score: Int := 83', 'let score: Int := 95']], [['let score: Int := 83', 'let score: Int := 71']], [['let score: Int := 83', 'let score: Int := 40']], [['let score: Int := 83', 'let score: Int := 90']], [['let score: Int := 83', 'let score: Int := 80']]],
         hints: [
           T('A range whose end is included is written with `..=`.', 'Un intervalle dont la fin est comprise s’écrit avec `..=`.'),
           T('One line per grade before the final `_`: the first pattern that fits wins.', 'Une ligne par note avant le `_` final : le premier motif qui convient gagne.'),
@@ -270,6 +278,7 @@ export const chapters = [
         starter: 'fn main {\n    var coins: Int := 1\n    var days: Int := 0\n    \n    print(days)\n}\n',
         solution: 'fn main {\n    var coins: Int := 1\n    var days: Int := 0\n    while coins < 1000 {\n        coins := coins * 2\n        days += 1\n    }\n    print(days)\n}\n',
         expect: '10',
+        checks: [[['var coins: Int := 1', 'var coins: Int := 3']]],
         hints: [
           T('The loop goes on as long as a condition is true: which one here?', 'La boucle continue tant qu’une condition est vraie : laquelle ici ?'),
           T('Inside, two variables change at each turn: `coins` and `days`.', 'Dedans, deux variables changent à chaque tour : `coins` et `days`.'),
@@ -294,6 +303,7 @@ export const chapters = [
         starter: 'fn main {\n    var total: Int := 0\n    \n    print(total)\n}\n',
         solution: 'fn main {\n    var total: Int := 0\n    for i in 1..=100 {\n        total += i\n    }\n    print(total)\n}\n',
         expect: '5050',
+        checks: [[['var total: Int := 0', 'var total: Int := 10']]],
         hints: [
           T('A `for … in` over a range gives each number in turn. Remember that `..=` includes the last one.', 'Un `for … in` sur un intervalle donne chaque nombre à son tour. Rappel : `..=` inclut le dernier.'),
         ],
@@ -315,6 +325,7 @@ export const chapters = [
         starter: 'fn main {\n    for i in 1..=15 {\n        \n    }\n}\n',
         solution: 'fn main {\n    for i in 1..=15 {\n        if i % 15 = 0 {\n            print("FizzBuzz")\n        } else if i % 3 = 0 {\n            print("Fizz")\n        } else if i % 5 = 0 {\n            print("Buzz")\n        } else {\n            print(i)\n        }\n    }\n}\n',
         expect: '1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz',
+        needs: [{ re: '%', say: T('Use `%` to test the multiples.', 'Utilise `%` pour tester les multiples.') }],
         hints: [
           T('A multiple of 15 is a multiple of 3 and of 5: so it must be tested before them.', 'Un multiple de 15 est multiple de 3 et de 5 : il doit donc être testé avant eux.'),
           T('Chain the tests with `else if`, and finish with an `else` that prints the number itself.', 'Enchaîne les tests avec `else if`, et finis par un `else` qui affiche le nombre lui-même.'),
@@ -346,6 +357,7 @@ export const chapters = [
         starter: 'fn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
         solution: 'fn is_even(n: Int) -> Bool {\n    return n % 2 = 0\n}\n\nfn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
         expect: 'true\nfalse',
+        checks: [[['is_even(10)', 'is_even(3)']]],
         hints: [
           T('Write the function above `main`: its name, its parameter with its type, and `-> Bool` for its result.', 'Écris la fonction au-dessus de `main` : son nom, son paramètre avec son type, et `-> Bool` pour son résultat.'),
           T('A comparison is already a `Bool`: you can return it directly.', 'Une comparaison est déjà un `Bool` : tu peux la renvoyer directement.'),
@@ -370,6 +382,7 @@ export const chapters = [
         starter: 'fn factorial(n: Int) -> Int {\n    if n = 0 {\n        return 1\n    }\n    return 0\n}\n\nfn main {\n    print(factorial(10))\n}\n',
         solution: 'fn factorial(n: Int) -> Int {\n    if n = 0 {\n        return 1\n    }\n    return n * factorial(n - 1)\n}\n\nfn main {\n    print(factorial(10))\n}\n',
         expect: '3628800',
+        checks: [[['factorial(10)', 'factorial(5)']]],
         hints: [
           T('The last line should multiply `n` by something.', 'La dernière ligne doit multiplier `n` par quelque chose.'),
           T('That something is the factorial of `n - 1`.', 'Ce quelque chose est la factorielle de `n - 1`.'),
@@ -399,6 +412,7 @@ export const chapters = [
         starter: 'fn main {\n    var temperatures: List<Int> := [20, 14]\n    \n}\n',
         solution: 'fn main {\n    var temperatures: List<Int> := [20, 14]\n    temperatures.add(30)\n    temperatures.add(10)\n    print(temperatures.sorted)\n}\n',
         expect: '[10, 14, 20, 30]',
+        checks: [[['[20, 14]', '[5, 3]']]],
         hints: [
           T('`add` puts a value at the end of a list.', '`add` met une valeur à la fin d’une liste.'),
           T('A list has a method that gives a sorted copy of itself.', 'Une liste a une méthode qui renvoie une copie triée d’elle-même.'),
@@ -421,6 +435,7 @@ export const chapters = [
         starter: 'fn main {\n    let numbers: List<Int> := [1, 2, 3, 4, 5, 6]\n    \n}\n',
         solution: 'fn main {\n    let numbers: List<Int> := [1, 2, 3, 4, 5, 6]\n    let squares: List<Int> := numbers.filter { x: Int => x % 2 = 0 }.map { x: Int => x * x }\n    print(squares)\n}\n',
         expect: '[4, 16, 36]',
+        checks: [[['[1, 2, 3, 4, 5, 6]', '[2, 3, 8]']]],
         hints: [
           T('Keep the even numbers first: `filter` keeps what a condition accepts.', 'Garde d’abord les nombres pairs : `filter` garde ce qu’une condition accepte.'),
           T('Then `map` builds a new list, applying a block to each element.', 'Puis `map` construit une nouvelle liste en appliquant un bloc à chaque élément.'),
@@ -445,6 +460,7 @@ export const chapters = [
         starter: 'fn main {\n    let text: String := "the cat and the dog and the bird"\n    var counts: Map<String, Int> := []\n    for w in text.words {\n        \n    }\n    print(counts)\n}\n',
         solution: 'fn main {\n    let text: String := "the cat and the dog and the bird"\n    var counts: Map<String, Int> := []\n    for w in text.words {\n        match counts[w] {\n            none => counts[w] := 1\n            n => counts[w] := n + 1\n        }\n    }\n    print(counts)\n}\n',
         expect: '["the" := 3, "cat" := 1, "and" := 2, "dog" := 1, "bird" := 1]',
+        checks: [[['"the cat and the dog and the bird"', '"a b a"']]],
         hints: [
           T('Reading `counts[w]` gives an optional: it is `none` the first time a word is met.', 'Lire `counts[w]` donne un optionnel : c’est `none` la première fois qu’un mot apparaît.'),
           T('A `match` with two cases: the word is new (start at 1), or already counted (add 1).', 'Un `match` à deux cas : le mot est nouveau (on part de 1), ou déjà compté (on ajoute 1).'),
@@ -474,6 +490,7 @@ export const chapters = [
         starter: 'struct Rectangle {\n    width: Int\n    height: Int\n\n}\n\nfn main {\n    let r := Rectangle { width := 3, height := 4 }\n    print(r.area)\n}\n',
         solution: 'struct Rectangle {\n    width: Int\n    height: Int\n\n    fn area(self) -> Int {\n        return self.width * self.height\n    }\n}\n\nfn main {\n    let r := Rectangle { width := 3, height := 4 }\n    print(r.area)\n}\n',
         expect: '12',
+        checks: [[['width := 3, height := 4', 'width := 5, height := 6']]],
         hints: [
           T('A method is a function written inside the struct, after the fields; its first parameter is `self`.', 'Une méthode est une fonction écrite dans la struct, après les champs ; son premier paramètre est `self`.'),
           T('`self` is the rectangle itself: read its fields with a dot.', '`self` est le rectangle lui-même : on lit ses champs avec un point.'),
@@ -500,6 +517,7 @@ export const chapters = [
         starter: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n    }\n}\n\nfn main {\n    print(area(Shape.Triangle(3.0, 4.0)))\n}\n',
         solution: 'enum Shape {\n    Circle(radius: Float)\n    Rect(width: Float, height: Float)\n    Triangle(base: Float, height: Float)\n}\n\nfn area(s: Shape) -> Float {\n    return match s {\n        .Circle(r) => 3.0 * r * r\n        .Rect(w, h) => w * h\n        .Triangle(b, h) => b * h / 2.0\n    }\n}\n\nfn main {\n    print(area(Shape.Triangle(3.0, 4.0)))\n}\n',
         expect: '6.0',
+        checks: [[['Shape.Triangle(3.0, 4.0)', 'Shape.Triangle(5.0, 2.0)']]],
         hints: [
           T('Two places to change: the `enum` and the `match`.', 'Deux endroits à changer : l’`enum` et le `match`.'),
           T('In the `match`, the new case names the values it holds, like the other cases do.', 'Dans le `match`, le nouveau cas nomme les valeurs qu’il contient, comme les autres cas.'),
@@ -524,6 +542,7 @@ export const chapters = [
         starter: 'fn main {\n    for s in ["42", "kova", "7"] {\n        \n    }\n}\n',
         solution: 'fn main {\n    for s in ["42", "kova", "7"] {\n        match s.to_int {\n            none => print("?")\n            n => print(n * 2)\n        }\n    }\n}\n',
         expect: '84\n?\n14',
+        checks: [[['["42", "kova", "7"]', '["5", "x"]']]],
         hints: [
           T('`to_int` gives an optional: use a `match` on it.', '`to_int` donne un optionnel : fais un `match` dessus.'),
           T('Two cases: `none` when the text is not a number, and a name for the number otherwise.', 'Deux cas : `none` quand le texte n’est pas un nombre, et un nom pour le nombre sinon.'),
@@ -546,6 +565,7 @@ export const chapters = [
         starter: 'fn safe_divide(a: Int, b: Int) -> Int or String {\n    return ok(0)\n}\n\nfn show(r: Int or String) {\n    match r {\n        ok(v) => print(v)\n        err(why) => print(why)\n    }\n}\n\nfn main {\n    show(safe_divide(10, 2))\n    show(safe_divide(1, 0))\n}\n',
         solution: T('fn safe_divide(a: Int, b: Int) -> Int or String {\n    if b = 0 {\n        return err("cannot divide by zero")\n    }\n    return ok(a / b)\n}\n\nfn show(r: Int or String) {\n    match r {\n        ok(v) => print(v)\n        err(why) => print(why)\n    }\n}\n\nfn main {\n    show(safe_divide(10, 2))\n    show(safe_divide(1, 0))\n}\n', 'fn safe_divide(a: Int, b: Int) -> Int or String {\n    if b = 0 {\n        return err("division par zéro impossible")\n    }\n    return ok(a / b)\n}\n\nfn show(r: Int or String) {\n    match r {\n        ok(v) => print(v)\n        err(why) => print(why)\n    }\n}\n\nfn main {\n    show(safe_divide(10, 2))\n    show(safe_divide(1, 0))\n}\n'),
         expect: T('5\ncannot divide by zero', '5\ndivision par zéro impossible'),
+        checks: [[['safe_divide(10, 2)', 'safe_divide(9, 3)']]],
         hints: [
           T('Test the bad case first, and leave the function at once with `return err(…)`.', 'Teste d’abord le mauvais cas, et quitte la fonction tout de suite avec `return err(…)`.'),
           T('The good case is wrapped in `ok(…)`.', 'Le bon cas s’enveloppe dans `ok(…)`.'),
@@ -577,6 +597,7 @@ export const chapters = [
         starter: 'fn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
         solution: 'fn add_one(l: var List<Int>) {\n    l.add(1)\n}\n\nfn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
         expect: '[5, 1]',
+        checks: [[['List<Int> := [5]', 'List<Int> := [8, 9]']]],
         hints: [
           T('The function takes the list with `var` after the colon, so that it may change it.', 'La fonction prend la liste avec `var` après les deux-points, pour pouvoir la modifier.'),
           T('Inside, call the list method that adds a value.', 'Dedans, appelle la méthode de liste qui ajoute une valeur.'),

@@ -3,6 +3,7 @@ import './learn.css';
 import { chapters, flat } from './lessons.js';
 import { makeEditor, highlight } from './editor.js';
 import { makeRunner } from './runner.js';
+import { verify } from './checks.js';
 import { topbar, wireTopbar } from './topbar.js';
 
 const root = document.getElementById('learn');
@@ -40,6 +41,8 @@ const UI = {
     expected: 'Expected',
     got: 'Your program printed',
     nothing: '(nothing)',
+    keepLine: 'Keep the line {line} as it is: the page changes it to test your code with other values.',
+    worksOnce: 'It works for the starting values, but not for others. With {change}:',
     timeout: 'The program ran for more than 5 seconds, so the playground stopped it. A loop that never ends is the usual cause.',
     deep: 'The program went too deep: too many calls inside each other. The playground allows a few hundred; a built Kova program goes much further.',
     crashed: 'The playground stopped unexpectedly:',
@@ -92,6 +95,8 @@ const UI = {
     expected: 'Attendu',
     got: 'Ton programme a affiché',
     nothing: '(rien)',
+    keepLine: 'Garde la ligne {line} telle quelle : la page la change pour tester ton code avec d’autres valeurs.',
+    worksOnce: 'Ça marche pour les valeurs de départ, mais pas pour d’autres. Avec {change} :',
     timeout: 'Le programme a tourné plus de 5 secondes : l’atelier l’a arrêté. Une boucle qui ne finit jamais en est la cause habituelle.',
     deep: 'Le programme est allé trop profond : trop d’appels les uns dans les autres. L’atelier en autorise quelques centaines ; un programme Kova construit va bien plus loin.',
     crashed: 'L’atelier s’est arrêté de façon inattendue :',
@@ -148,6 +153,14 @@ const gem = (state) => `<svg class="gem gem-${state}" viewBox="0 0 24 24" aria-h
 </svg>`;
 
 const header = (current, extra = '') => `<header class="kv-bar">${topbar({ base, lang, current, extra })}</header>`;
+
+// What a failed extra check tells the learner (see checks.js).
+function problem(bad) {
+  if (bad.kind === 'need') return `<p class="verdict diff"><span>${esc(bad.say)}</span></p>`;
+  if (bad.kind === 'keep') return `<p class="verdict diff"><span>${UI.keepLine.replace('{line}', `<code>${esc(bad.line)}</code>`)}</span></p>`;
+  const nothing = bad.got === null ? UI.nothing : esc(bad.got);
+  return `<div class="verdict diff"><p>${UI.worksOnce.replace('{change}', `<code>${esc(bad.change)}</code>`)}</p><div class="cols"><div><h4>${UI.expected}</h4><pre>${esc(bad.want)}</pre></div><div><h4>${UI.got}</h4><pre>${nothing}</pre></div></div></div>`;
+}
 
 function output(r, expect) {
   // What the page shows in the output panel for a finished run.
@@ -252,7 +265,11 @@ function workbench({ code, lesson, label }) {
     button.disabled = false;
     button.textContent = UI.run;
     if (r.diags?.length) editor.mark(r.diags);
-    const shown = output(r, lesson && pick(lesson.expect));
+    let shown = output(r, lesson && pick(lesson.expect));
+    if (shown.ok && lesson && (lesson.checks || lesson.needs)) {
+      const bad = await verify(lesson, editor.get(), pick(lesson.solution), run, lang === 'fr', pick);
+      if (bad) shown = { html: output(r).html + problem(bad), ok: false };
+    }
     result.innerHTML = shown.html;
     result.classList.toggle('has-error', !!(r.err || r.timeout || r.crashed));
     if (shown.ok && lesson) {
