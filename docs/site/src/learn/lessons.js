@@ -52,7 +52,7 @@ export const chapters = [
             { code: 'fn main {\n    print("Ada")\n    print(6 * 7)\n}' },
           ],
         },
-        task: T('Print the answer to everything: first the text `The answer`, then the result of `6 * 7`.', 'Affiche la réponse à tout : d’abord le texte `La réponse`, puis le résultat de `6 * 7`.'),
+        task: T('Print the answer to everything: first the text `The answer`, then the result of `6 * 7`.', 'Affiche d’abord le texte `La réponse`, puis le résultat de `6 * 7`.'),
         starter: 'fn main {\n    \n}\n',
         solution: T('fn main {\n    print("The answer")\n    print(6 * 7)\n}\n', 'fn main {\n    print("La réponse")\n    print(6 * 7)\n}\n'),
         expect: T('The answer\n42', 'La réponse\n42'),
