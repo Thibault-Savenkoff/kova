@@ -1,0 +1,13 @@
+// An open range overlaps what another case already holds.
+fn main {
+    let n: Int := 3
+    match n {
+        90.. => print("high")
+        95 => print("again")
+        ..=10 => print("low")
+        5..=7 => print("again")
+        _ => print("other")
+    }
+}
+// error: the case `95` is already handled (line 5)
+// error: the case `5..=7` is already handled (line 7)

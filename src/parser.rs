@@ -2407,6 +2407,37 @@ impl Parser<'_> {
         Ok((arm, nested))
     }
 
+    /// One value of a case: `5`, `1..=5`, and the open ranges `90..` (90 and up) and `..=79` (79 and
+    /// down), written with the largest number there is (ponytail: `..=79` misses the very smallest Int).
+    fn case_value(&mut self) -> R<Expr> {
+        let range = LEVELS.iter().position(|(ops, _)| ops[0].0 == "..").unwrap();
+        let end = |p: &mut Self, at: Span| p.expr(at, ExprKind::Int(i64::MAX as u64));
+        if self.is_sym("..") || self.is_sym("..=") {
+            let op = if self.is_sym("..") { BinOp::Range } else { BinOp::RangeInclusive };
+            let at = self.advance().span;
+            let high = self.level(range + 1)?;
+            let big = end(self, at);
+            let low = self.expr(at, ExprKind::Unary(UnOp::Neg, Box::new(big)));
+            let span = at.to(high.span);
+            return Ok(self.expr(span, ExprKind::Binary(op, Box::new(low), Box::new(high))));
+        }
+        let low = self.level(range + 1)?;
+        if self.is_sym("..") && matches!(self.kind_at(1), Kind::Sym("=>" | ",")) {
+            let at = self.advance().span;
+            let high = end(self, at);
+            let span = low.span.to(at);
+            return Ok(self.expr(span, ExprKind::Binary(BinOp::RangeInclusive, Box::new(low), Box::new(high))));
+        }
+        if self.is_sym("..") || self.is_sym("..=") {
+            let op = if self.is_sym("..") { BinOp::Range } else { BinOp::RangeInclusive };
+            self.advance();
+            let high = self.level(range + 1)?;
+            let span = low.span.to(high.span);
+            return Ok(self.expr(span, ExprKind::Binary(op, Box::new(low), Box::new(high))));
+        }
+        Ok(low)
+    }
+
     fn case(&mut self) -> R<(Case, Option<Case>)> {
         let mut nested = None;
         let case = if self.kind() == Kind::Ident && self.text(self.token().span) == "_" {
@@ -2414,13 +2445,12 @@ impl Parser<'_> {
         } else if self.is_keyword("none") {
             let span = self.advance().span;
             Case::Variant { name: Name { text: "none".into(), span }, binds: vec![] }
-        } else if matches!(self.kind(), Kind::Int(_) | Kind::Big | Kind::Char(_) | Kind::Str) || self.is_sym("-") {
+        } else if matches!(self.kind(), Kind::Int(_) | Kind::Big | Kind::Char(_) | Kind::Str) || self.is_sym("-") || self.is_sym("..") || self.is_sym("..=") {
             // From the level of `..`: `1..=5` is a case too.
-            let range = LEVELS.iter().position(|(ops, _)| ops[0].0 == "..").unwrap();
-            let mut values = vec![self.level(range)?];
+            let mut values = vec![self.case_value()?];
             while self.is_sym(",") {
                 self.advance();
-                values.push(self.level(range)?);
+                values.push(self.case_value()?);
             }
             Case::Values(values)
         } else if self.is_sym("(") {

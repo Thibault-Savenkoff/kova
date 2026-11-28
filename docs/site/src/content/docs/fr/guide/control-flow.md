@@ -106,6 +106,32 @@ cas qui se recouvrent (`1..=9` et `5`) aussi, puisque le second ne pourrait jama
 `match` brille vraiment avec les [enums](/fr/guide/enums-and-match/), dont le compilateur connaît
 chaque cas.
 
+Un intervalle peut rester ouvert d'un côté : `90..` veut dire 90 et tout ce qui est au-dessus,
+`..=69` veut dire 69 et tout ce qui est en dessous (`..69` s'arrête avant 69). C'est ainsi qu'on
+écrit « au moins » et « au plus » :
+
+```kova
+fn grade(score: Int) -> String {
+    return match score {
+        90.. => "A"
+        70..=89 => "B"
+        _ => "C"
+    }
+}
+
+fn main {
+    print(grade(95))
+    print(grade(70))
+    print(grade(12))
+}
+```
+
+```text
+A
+B
+C
+```
+
 Le dernier cas peut être un nouveau nom au lieu de `_` : il prend toutes les autres valeurs et les
 nomme.
 

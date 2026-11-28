@@ -104,6 +104,31 @@ A `match` must cover every value: without `_`, a `match` on an `Int` is refused,
 that overlap (`1..=9` and `5`) are refused too, since the second one could never be reached.
 `match` really shines with [enums](/guide/enums-and-match/), where the compiler knows every case.
 
+A range may leave one end open: `90..` means 90 and anything above, `..=69` means 69 and anything
+below (`..69` stops before 69). That is how to write "at least" and "at most":
+
+```kova
+fn grade(score: Int) -> String {
+    return match score {
+        90.. => "A"
+        70..=89 => "B"
+        _ => "C"
+    }
+}
+
+fn main {
+    print(grade(95))
+    print(grade(70))
+    print(grade(12))
+}
+```
+
+```text
+A
+B
+C
+```
+
 The last case may be a new name instead of `_`: it takes every other value and names it.
 
 ```kova
