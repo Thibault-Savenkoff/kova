@@ -305,7 +305,7 @@ function lessonView(id) {
     <article class="story">
       <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
       <h1>${pick(lesson.title)}</h1>
-      <p><a class="back-course" href="#/${id}">← ${UI.backToCourse}</a></p>
+      <p><a class="button small" href="#/${id}">← ${UI.backToCourse}</a></p>
       <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="helps">
         <div id="hints"></div>
