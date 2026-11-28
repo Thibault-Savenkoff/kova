@@ -144,7 +144,7 @@ export const chapters = [
         solution: 'fn main {\n    let a: Int := 7\n    let b: Int := 2\n    let average: Float := (a.to_float + b.to_float) / 2.0\n    print(average)\n}\n',
         expect: '4.5',
         hints: [
-          T('Kova never mixes `Int` and `Float`: turn both numbers into `Float`s first (there is a `to_…` method).', 'Kova ne mélange jamais `Int` et `Float` : transforme d’abord les deux nombres en `Float` (il existe une méthode `to_…`).'),
+          T('Kova never mixes `Int` and `Float`: a `Float` must be in play before you divide (there is a `to_…` method).', 'Kova ne mélange jamais `Int` et `Float` : il faut qu’un `Float` soit en jeu avant de diviser (il existe une méthode `to_…`).'),
           T('Add them first, in parentheses, then divide by a `Float` number.', 'Additionne-les d’abord, entre parenthèses, puis divise par un nombre `Float`.'),
         ],
       },
