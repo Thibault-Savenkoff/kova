@@ -36,20 +36,16 @@ export default defineConfig({
       customCss: ['./src/styles/kova.css'],
       components: { Header: './src/components/Header.astro' },
       favicon: '/favicon.svg',
-      // First visit only: a browser set to French opens the French pages. After that, the
-      // language picker decides, so someone who switches back to English stays there.
-      head: [{
-        tag: 'script',
-        content: `try {
-  if (!localStorage.getItem('kova-lang-seen')) {
-    localStorage.setItem('kova-lang-seen', '1');
-    const p = location.pathname.slice('${base}'.length);
-    if (!p.startsWith('/fr/') && p !== '/fr' && (navigator.language || '').toLowerCase().startsWith('fr')) {
-      location.replace('${base}/fr' + p + location.search + location.hash);
-    }
-  }
-} catch (e) {}`,
-      }],
+      // The language follows the browser, unless the visitor picked one with the header's button.
+      head: [{ tag: 'script', content: `try {
+  const base = '${base}';
+  const stored = localStorage.getItem('kova-lang');
+  const want = stored || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+  const path = location.pathname.slice(base.length) || '/';
+  const isFr = path === '/fr' || path.startsWith('/fr/');
+  if (want === 'fr' && !isFr) location.replace(base + '/fr' + path + location.search + location.hash);
+  else if (want === 'en' && isFr) location.replace(base + (path.slice(3) || '/') + location.search + location.hash);
+} catch (e) {}` }],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Thibault-Savenkoff/kova' }],
       expressiveCode: { shiki: { langs: [kova] } },
       sidebar: [

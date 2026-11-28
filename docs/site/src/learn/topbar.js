@@ -17,9 +17,9 @@ export function topbar({ base, lang, current, extra = '' }) {
   return `<div class="kv-top">
     <a class="kv-mark" href="${base}${fr}/" aria-label="Kova">${MARK}<span>Kova</span></a>
     <nav class="kv-nav" aria-label="${w.menu}">
+      <a href="${base}${fr}/guide/values/" data-nav="docs"${cur('docs')}>${w.docs}</a>
       <a href="${base}${fr}/learn/" data-nav="course"${cur('course')}>${w.course}</a>
       <a href="${base}${fr}/learn/#/play" data-nav="play"${cur('play')}>${w.play}</a>
-      <a href="${base}${fr}/guide/values/" data-nav="docs"${cur('docs')}>${w.docs}</a>
     </nav>
     ${extra}
     <div class="kv-tools">
@@ -56,6 +56,7 @@ export function wireTopbar(root, { base, lang }) {
   };
   swap();
   swapIt = swap;
+  root.querySelector('[data-lang]').addEventListener('click', () => { try { localStorage.setItem('kova-lang', w.langCode); } catch {} });
   // search: Pagefind's index, built with the site
   const dlg = root.querySelector('dialog');
   const input = root.querySelector('[data-q]');

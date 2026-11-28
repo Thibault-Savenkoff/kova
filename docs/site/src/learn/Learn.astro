@@ -21,6 +21,16 @@ const description =
     <title>{title} · Kova</title>
     <meta name="description" content={description} />
     <link rel="icon" href={`${base}/favicon.svg`} />
+    <script is:inline define:vars={{ base }}>
+try {
+        const stored = localStorage.getItem('kova-lang');
+        const want = stored || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+        const path = location.pathname.slice(base.length) || '/';
+        const isFr = path === '/fr' || path.startsWith('/fr/');
+        if (want === 'fr' && !isFr) location.replace(base + '/fr' + path + location.search + location.hash);
+        else if (want === 'en' && isFr) location.replace(base + (path.slice(3) || '/') + location.search + location.hash);
+      } catch (e) {}
+    </script>
     <script is:inline>
       try {
         const t = localStorage.getItem('starlight-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');

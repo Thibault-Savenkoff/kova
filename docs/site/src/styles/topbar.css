@@ -41,10 +41,10 @@
 @media (max-width: 50rem) {
   .kv-top { gap: 0.8rem; }
   .kv-nav { gap: 0.7rem; }
-  .kv-nav a:last-child { display: none; }
+  .kv-nav a[data-nav='play'] { display: none; }
 }
 @media (max-width: 34rem) {
-  .kv-nav a[data-nav='docs'], .kv-gh { display: none; }
+  .kv-gh { display: none; }
   .kv-mark span { display: none; }
 }
 :root header.header { padding-block: 0; }
