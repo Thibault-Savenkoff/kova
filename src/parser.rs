@@ -336,7 +336,8 @@ impl Parser<'_> {
                 // `files.read "x"`: a name after a dot is a library function or a method.
                 let dotted = self.pos > 2 && self.t[self.pos - 2].kind == Kind::Sym(".") && self.t[self.pos - 3].kind == Kind::Ident;
                 let before = if dotted { format!("{}.{before}", self.text(self.t[self.pos - 3].span)) } else { before };
-                let declared = dotted || before == "print" || self.t.windows(2).any(|w| w[0].kind == Kind::Keyword("fn") && w[1].kind == Kind::Ident && self.text(w[1].span) == before);
+                let known = !dotted || crate::types::module_has(&self.text(self.t[self.pos - 3].span), &self.text(self.t[self.pos - 1].span)).unwrap_or(true);
+                let declared = (dotted && known) || (!dotted && (before == "print" || self.t.windows(2).any(|w| w[0].kind == Kind::Keyword("fn") && w[1].kind == Kind::Ident && self.text(w[1].span) == before)));
                 if declared { t!("habit_call", name = before, arg = now) } else { t!("habit_unknown_start", name = before) }
             }
             _ => return None,

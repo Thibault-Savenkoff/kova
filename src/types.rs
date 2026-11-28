@@ -454,6 +454,19 @@ pub const BUILTINS: &[&str] = &["print", "write"];
 /// it makes `web.get`, `web.Request`… reachable as `web.` (or the alias given).
 pub const MODULES: &[&str] = &["web", "files", "system", "secure", "log", "ui", "threads", "paths", "url", "arguments", "toml", "xml", "compress", "zip", "net", "websocket", "sqlite", "sound", "ios", "markdown"];
 
+/// Whether the built-in module `module` has a function `name`; `None` if `module` is not one
+/// (a variable, a file of the program: its methods are not known here).
+pub fn module_has(module: &str, name: &str) -> Option<bool> {
+    if !MODULES.contains(&module) {
+        return None;
+    }
+    let full = format!("{module}.{name}");
+    let listed = LIBRARY.iter().any(|(n, _)| n.split(' ').next().unwrap_or(n).trim_end_matches("(…)") == full);
+    let written = |src: &str| src.contains(&format!("fn {name}")) || src.contains(&format!("fn {full}"));
+    let own = [module, "web", "files"].iter().any(|m| bundled(m).is_some_and(|b| *m == module && written(b) || (*m != module && b.contains(&format!("fn {full}")))));
+    Some(listed || own)
+}
+
 /// What Kova's library writes in Kova (`src/library`): read like a file of the program.
 pub fn bundled(module: &str) -> Option<&'static str> {
     Some(match module {
