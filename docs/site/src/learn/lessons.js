@@ -101,13 +101,15 @@ export const chapters = [
         title: T('let and var', 'let et var'),
         text: {
           en: [
-            'A variable is a name for a value. `let` makes one that never changes. `var` makes one that may change.',
+            'A variable is a labelled box: the label is its name, and inside is a value. You create it with a keyword:',
+            '`let` creates a sealed box: the value inside never changes. `var` creates a box you can reopen to put another value in (`var` for “variable”). Use `let` by default, and `var` only for what must change.',
             'Two signs, never confused: `:=` **gives** a value, `=` **compares** two values. (There is no `==` in Kova: one less way to make a classic mistake.)',
             { code: 'fn main {\n    let name: String := "Ada"\n    var age: Int := 36\n    age := age + 1\n    print("{name} is {age}")\n}' },
             'Between braces inside a text, `{age}` is replaced by the value: it is called interpolation.',
           ],
           fr: [
-            'Une variable est un nom donné à une valeur. `let` en fait une qui ne change jamais. `var`, une qui peut changer.',
+            'Une variable est une boîte étiquetée : l’étiquette est son nom, et dedans il y a une valeur. On la crée avec un mot-clé :',
+            '`let` crée une boîte scellée : la valeur dedans ne change jamais. `var` crée une boîte qu’on peut rouvrir pour y mettre une autre valeur (`var` comme « variable »). Prends `let` par défaut, et `var` seulement pour ce qui doit changer.',
             'Deux signes qu’on ne confond jamais : `:=` **donne** une valeur, `=` **compare** deux valeurs. (Il n’y a pas de `==` en Kova : une façon de moins de faire une erreur classique.)',
             { code: 'fn main {\n    let name: String := "Ada"\n    var age: Int := 36\n    age := age + 1\n    print("{name} is {age}")\n}' },
             'Dans un texte, `{age}` entre accolades est remplacé par la valeur : c’est l’interpolation.',
