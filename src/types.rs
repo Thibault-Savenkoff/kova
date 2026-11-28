@@ -483,6 +483,7 @@ pub fn bundled(module: &str) -> Option<&'static str> {
         "sound" => include_str!("library/sound.kova"),
         "ios" => include_str!("library/ios.kova"),
         "markdown" => include_str!("library/markdown.kova"),
+        "numbers" => include_str!("library/numbers.kova"),
         "files" => include_str!("library/files.kova"),
         "web" => include_str!("library/web.kova"),
         _ => return None,
@@ -4805,6 +4806,10 @@ impl Checker<'_> {
                 None
             }
             Some(t) => match self.functions.get(&method_name(&ty.text, &name.text)).cloned() {
+                None if primitive(&ty.text).is_some() => {
+                    self.error(name.span, t!("no_static", type = ty.text, name = name.text));
+                    None
+                }
                 None => {
                     self.no_field(&t, name);
                     None

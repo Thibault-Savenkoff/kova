@@ -41,6 +41,8 @@ Un nombre entier de 64 bits, de −9 223 372 036 854 775 808 à 9 223 372 036 85
 | `n.min(other: Int) -> Int` | le plus petit des deux. |
 | `n.max(other: Int) -> Int` | le plus grand des deux. |
 | `n.pow(e: Int) -> Int` | `n` à la puissance `e` ; `e` ne doit pas être négatif. |
+| `n.gcd(autre: Int) -> Int` | le plus grand nombre qui divise les deux (`12.gcd(18)` vaut `6`). |
+| `n.factorial -> Int` | `1 * 2 * … * n` (`5.factorial` vaut `120`) ; au-delà de `20` ça déborde : utilisez un `BigInt`. |
 | `n.to_float -> Float` | le même nombre en `Float`. |
 | `n.to_bigint -> BigInt` | le même nombre en `BigInt`. |
 | `n.to_char -> Char?` | le caractère dont le code Unicode est `n` (`65.to_char` est `'A'`), `none` s'il n'y en a pas. |
@@ -85,6 +87,11 @@ un : `let x: Float := 2`.
 | `x.exp -> Float`, `x.ln -> Float`, `x.log10 -> Float` | e puissance `x`, le logarithme népérien, le logarithme décimal. |
 | `x.sin`, `x.cos`, `x.tan -> Float` | la trigonométrie, `x` en radians. |
 | `x.asin`, `x.acos`, `x.atan -> Float` | les fonctions réciproques, en radians. |
+| `y.atan2(x: Float) -> Float` | l'angle du point (`x`, `y`), en radians, de `-pi` à `pi`. |
+| `x.sinh`, `x.cosh`, `x.tanh -> Float` | les fonctions hyperboliques. |
+| `x.log2 -> Float` | le logarithme en base 2. |
+| `x.hypot(y: Float) -> Float` | la racine carrée de `x² + y²`. |
+| `Float.e -> Float` | le nombre d'Euler, à côté de `Float.pi`. |
 | `Float.pi -> Float` | π, 3.141592653589793. |
 | `x.to_string -> String` | son texte exact le plus court : `0.1` reste `0.1`. |
 
@@ -122,6 +129,11 @@ petit devient un `BigInt` là où on en attend un.
 
 | Méthode | Donne |
 | --- | --- |
+| `b.pow(e: Int) -> BigInt` | `b` puissance `e` (`2.to_bigint.pow(100)` vaut `1267650600228229401496703205376`). |
+| `b.abs -> BigInt` | la valeur sans son signe. |
+| `b.min(autre: BigInt)`, `b.max(autre: BigInt) -> BigInt` | le plus petit, le plus grand. |
+| `b.gcd(autre: BigInt) -> BigInt` | le plus grand nombre qui divise les deux. |
+| `b.factorial -> BigInt` | `1 * 2 * … * b` (`25.to_bigint.factorial` vaut `15511210043330985984000000`). |
 | `b.to_int -> Int?` | le même nombre en `Int`, `none` s'il ne tient pas. |
 | `b.to_string -> String` | ses chiffres. |
 

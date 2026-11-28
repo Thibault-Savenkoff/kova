@@ -178,7 +178,15 @@ pub fn load(path: &str, source: &str) -> (ast::File, usize, Vec<diag::Diag>, dia
     let imports = std::mem::take(&mut root.imports);
     let root_dir = std::path::Path::new(path).parent().map(|d| d.to_path_buf()).unwrap_or_default();
     let mut packs = std::collections::HashMap::new();
-    visit(&imports, None, &mut chain, &mut done, &dir, &root_dir, &mut sources, &mut ids, &mut diags, &mut loaded, &mut packs);
+    // The numbers' methods written in Kova (`src/library/numbers.kova`) are always there.
+    let mut visited = imports.clone();
+    // (Not for a translation file: it holds `lang` blocks and nothing else.)
+    let translation = !root.langs.is_empty() && root.functions.is_empty();
+    if !translation && !imports.iter().any(|i| i.module.text == "numbers") {
+        let name = ast::Name { text: "numbers".to_string(), span: diag::Span::new(0, 0) };
+        visited.push(ast::Import { module: name.clone(), alias: name, package: None });
+    }
+    visit(&visited, None, &mut chain, &mut done, &dir, &root_dir, &mut sources, &mut ids, &mut diags, &mut loaded, &mut packs);
     root.imports = imports;
     // With the file each one is read from, as messages name it: a package's under its address.
     root.modules = (done.into_iter())

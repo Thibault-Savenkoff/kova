@@ -1,0 +1,38 @@
+// The numbers methods written in Kova (src/library/numbers.kova): same digits in run and build.
+fn main {
+    print(8.0.log2)
+    print(1.0.sinh)
+    print(1.0.cosh)
+    print(1.0.tanh)
+    print(1.0.atan2(-1.0))
+    print(3.0.hypot(4.0))
+    print(Float.e)
+    print(12.gcd(18))
+    print(5.factorial)
+    let two: BigInt := 2
+    print(two.pow(100))
+    let neg: BigInt := -5
+    print(neg.abs)
+    print(two.min(neg))
+    print(two.max(neg))
+    let a: BigInt := 12345678901234567890
+    print(a.gcd(30))
+    let f: BigInt := 25
+    print(f.factorial)
+}
+
+// expect: 3.0
+// expect: 1.1752011936438014
+// expect: 1.5430806348152437
+// expect: 0.7615941559557649
+// expect: 2.356194490192345
+// expect: 5.0
+// expect: 2.718281828459045
+// expect: 6
+// expect: 120
+// expect: 1267650600228229401496703205376
+// expect: 5
+// expect: -5
+// expect: 2
+// expect: 30
+// expect: 15511210043330985984000000

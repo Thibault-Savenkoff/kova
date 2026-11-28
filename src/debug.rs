@@ -308,13 +308,13 @@ impl Debugger {
         }
         code += rest;
         let source = format!("{}\n{aliases}fn {EVAL}{params} {{\n    print({code})\n}}\n", self.source);
-        let (tree, info, diags, _) = analyze(&self.path, &source);
+        let (tree, info, diags, sources) = analyze(&self.path, &source);
         let info = match (info, diags.first()) {
             (Some(info), None) => info,
             (_, Some(d)) => return Err(d.message.clone()),
             (None, None) => return Err(t!("debug_not_yet")),
         };
-        let program = kir::translate(&tree, &info, &source, true, false, false, false);
+        let program = kir::translate(&tree, &info, &sources.text, true, false, false, false);
         let num = program.functions.iter().position(|f| f.name == EVAL).expect("just added");
         Ok((program, num))
     }

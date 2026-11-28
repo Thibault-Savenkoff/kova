@@ -1,0 +1,123 @@
+// The numbers' methods that are written in Kova: always there, no `import` needed.
+
+public:
+
+extend Float {
+    /// The base-2 logarithm.
+    fn log2(self) -> Float {
+        return self.ln / 2.0.ln
+    }
+    fn sinh(self) -> Float {
+        return (self.exp - (0.0 - self).exp) / 2.0
+    }
+    fn cosh(self) -> Float {
+        return (self.exp + (0.0 - self).exp) / 2.0
+    }
+    fn tanh(self) -> Float {
+        let up: Float := self.exp
+        let down: Float := (0.0 - self).exp
+        return (up - down) / (up + down)
+    }
+    /// The angle of the point (`x`, `self`), in radians, from -pi to pi: `y.atan2(x)`.
+    fn atan2(self, x: Float) -> Float {
+        if x > 0.0 {
+            return (self / x).atan
+        }
+        if x < 0.0 {
+            if self < 0.0 {
+                return (self / x).atan - Float.pi
+            }
+            return (self / x).atan + Float.pi
+        }
+        if self > 0.0 {
+            return Float.pi / 2.0
+        }
+        if self < 0.0 {
+            return 0.0 - Float.pi / 2.0
+        }
+        return 0.0
+    }
+    /// The length of the hypotenuse: the square root of `self² + other²`.
+    fn hypot(self, other: Float) -> Float {
+        return (self * self + other * other).sqrt
+    }
+    /// Euler's number.
+    fn e -> Float {
+        return 1.0.exp
+    }
+}
+
+extend Int {
+    /// The greatest number that divides both.
+    fn gcd(self, other: Int) -> Int {
+        var a: Int := self.abs
+        var b: Int := other.abs
+        while b != 0 {
+            let rest: Int := a % b
+            a := b
+            b := rest
+        }
+        return a
+    }
+    /// `5.factorial` is 1 * 2 * 3 * 4 * 5; past 20 it overflows (use a `BigInt`).
+    fn factorial(self) -> Int {
+        var product: Int := 1
+        for k in 2..=self {
+            product := product * k
+        }
+        return product
+    }
+}
+
+extend BigInt {
+    fn pow(self, n: Int) -> BigInt {
+        var product: BigInt := 1
+        var base: BigInt := self.clone
+        var left: Int := n
+        while left > 0 {
+            if left % 2 = 1 {
+                product := product * base
+            }
+            base := base * base
+            left := left / 2
+        }
+        return product
+    }
+    fn abs(self) -> BigInt {
+        if self < 0 {
+            return 0 - self
+        }
+        return self.clone
+    }
+    fn min(self, other: BigInt) -> BigInt {
+        if other < self {
+            return other.clone
+        }
+        return self.clone
+    }
+    fn max(self, other: BigInt) -> BigInt {
+        if other > self {
+            return other.clone
+        }
+        return self.clone
+    }
+    fn gcd(self, other: BigInt) -> BigInt {
+        var a: BigInt := self.abs
+        var b: BigInt := other.abs
+        while b != 0 {
+            let rest: BigInt := a % b
+            a := b
+            b := rest
+        }
+        return a
+    }
+    fn factorial(self) -> BigInt {
+        var product: BigInt := 1
+        var k: BigInt := 2
+        while k <= self {
+            product := product * k
+            k := k + 1
+        }
+        return product
+    }
+}

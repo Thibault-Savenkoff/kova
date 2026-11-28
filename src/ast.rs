@@ -80,6 +80,7 @@ pub struct CName {
 }
 
 /// `import geometry` or `import geometry as geo` (PLAN 2.9).
+#[derive(Clone)]
 pub struct Import {
     /// The file's name: `geometry` for `geometry.kova`, next to this file. For a package, its own
     /// name (`package_name`).
