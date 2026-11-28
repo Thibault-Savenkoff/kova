@@ -1,0 +1,5 @@
+// One mistake, one message: what follows a text that never closes is not reported again.
+fn main {
+    print("hello)
+}
+// error: text never closed: the closing `"` is missing

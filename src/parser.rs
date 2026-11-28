@@ -1820,6 +1820,7 @@ impl Parser<'_> {
                 self.diags.push(Diag::new(span, t!("block_unclosed")));
                 return Ok(Block { open, stmts, close: span });
             }
+            let began = self.pos;
             match self.stmt() {
                 Ok(s) => {
                     stmts.push(s);
@@ -1829,7 +1830,7 @@ impl Parser<'_> {
                         self.skip_statement();
                     }
                 }
-                Err(()) => self.skip_statement(),
+                Err(()) => self.skip_statement_from(began),
             }
         }
         let close = self.advance().span;
@@ -1839,7 +1840,21 @@ impl Parser<'_> {
     /// After an error: skips to the end of the statement (line end or the block's `}`).
     /// Only braces count: the lexer emits no `Newline` inside `( )` and `[ ]`.
     fn skip_statement(&mut self) {
+        self.skip_statement_from(self.pos);
+    }
+
+    /// Same, for a statement that began at token `from`: the `{` it opened before the error
+    /// (a struct literal, a block) are still open, so their `}` do not end the enclosing block.
+    fn skip_statement_from(&mut self, from: usize) {
         let mut depth = 0;
+        for t in &self.t[from.min(self.pos)..self.pos] {
+            match t.kind {
+                Kind::Sym("{") => depth += 1,
+                Kind::Sym("}") => depth -= 1,
+                _ => {}
+            }
+        }
+        let mut depth = depth.max(0);
         loop {
             match self.kind() {
                 Kind::Eof => return,

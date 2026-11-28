@@ -52,7 +52,10 @@ pub fn load(path: &str, source: &str) -> (ast::File, usize, Vec<diag::Diag>, dia
     sources.add(path, source);
     let (tokens, mut diags) = lexer::lex(source);
     let (mut root, mut ids, d) = parser::parse(tokens, source);
-    diags.extend(d);
+    // A text or a comment never closed swallows the rest of the file: what the parser then
+    // complains about after that point is a consequence, not a second mistake.
+    let cut = diags.iter().map(|d| d.span.start).min();
+    diags.extend(d.into_iter().filter(|d| cut.is_none_or(|c| d.span.start <= c)));
     if let Some(Err(d)) = crate::icon(path, &root) {
         diags.push(d);
     }
