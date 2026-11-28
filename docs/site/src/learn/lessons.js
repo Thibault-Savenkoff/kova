@@ -66,14 +66,14 @@ export const chapters = [
         title: T('Reading an error', 'Lire une erreur'),
         text: {
           en: [
-            'Errors are normal, and Kova’s are written to help. Here is a program with a mistake; Kova runs it and answers:',
+            'Errors are normal, and Kova’s are written to help. Here is a program with a mistake:',
             { code: 'fn main {\n    let price := 5\n    print(price)\n}', run: true },
             'Read it from top to bottom: the first line says what is wrong, `-->` gives the exact place (line 2, column 9), the drawing underlines the culprit, and the line `= help:` often says what to write.',
             'Kova asks you to **write the type** of every variable, here `Int` for whole numbers. Types are the most useful thing to know about a name, so they are written where the name is born.',
             { code: 'let price: Int := 5' },
           ],
           fr: [
-            'Les erreurs sont normales, et celles de Kova sont écrites pour aider. Voici un programme avec une faute ; Kova l’exécute et répond :',
+            'Les erreurs sont normales, et celles de Kova sont écrites pour aider. Voici un programme avec une faute :',
             { code: 'fn main {\n    let price := 5\n    print(price)\n}', run: true },
             'Lis-la de haut en bas : la première ligne dit ce qui ne va pas, `-->` donne l’endroit exact (ligne 2, colonne 9), le dessin souligne le coupable, et la ligne `= aide :` dit souvent quoi écrire.',
             'Kova demande d’**écrire le type** de chaque variable, ici `Int` pour les nombres entiers. Le type est ce qu’il y a de plus utile à savoir sur un nom : on l’écrit là où le nom naît.',
