@@ -200,6 +200,8 @@ lang en {
     habit_increment := "write `x {sign}= 1`"
     habit_power := "write `x.pow(n)`"
     habit_default := "write `x else value`"
+    for_c_style := "a `for` has no `(` … `;` … `)` part"
+    for_c_style_help := "a loop walks over a range or a List: `for i in 0..3 \{ … \}` (3 left out), `for x in list \{ … \}`; for a condition, `while i < 3 \{ … \}`"
     habit_unknown_start := "`{name}` is not a function of this program, and two words cannot follow each other on a line. A line is a call like `print(\"…\")`, a declaration like `let x: Int := 1`, or `if`, `while`, `for`, `return`"
     type_after_name_help := "a name is followed by its type: `{name}: Int`"
     comma_missing_help := "separate the arguments with commas: `add(1, 2)`"

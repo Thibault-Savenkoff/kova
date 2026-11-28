@@ -1923,6 +1923,12 @@ impl Parser<'_> {
                     self.diags.push(Diag::new(self.token().span, t!("for_mark_place", word = word)).help(t!("for_mark_place_help", word = word)));
                     return Err(());
                 }
+                // `for (let i: Int := 0; i < 3; i += 1)`: Kova has no loop written like that.
+                if self.is_sym("(") && matches!(self.t.get(self.pos + 1).map(|t| t.kind), Some(Kind::Keyword("let" | "var"))) {
+                    let span = self.token().span;
+                    self.diags.push(Diag::new(span, t!("for_c_style")).help(t!("for_c_style_help")));
+                    return Err(());
+                }
                 // `for (name, age) in people`: a hidden name, taken apart first thing in the body.
                 let mut parts = vec![];
                 let mut name_or_parts = |p: &mut Self| -> R<Name> {

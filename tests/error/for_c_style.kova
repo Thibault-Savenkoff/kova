@@ -1,0 +1,7 @@
+// A C-style loop gets one message that says what a loop looks like.
+fn main {
+    for (let i: Int := 0; i < 3; i += 1) {
+        print(i)
+    }
+}
+// error: a loop walks over a range or a List: `for i in 0..3 { … }` (3 left out), `for x in list { … }`; for a condition, `while i < 3 { … }`
