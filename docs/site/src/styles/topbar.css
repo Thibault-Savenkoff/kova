@@ -1,14 +1,13 @@
-/* The site-wide header. Colors come from the course's tokens when they exist, else from Starlight's. */
+/* The site-wide header: fixed colors and fonts, so the docs and the course draw the same bar. */
 .kv-top {
-  --tb-ink: var(--ink, var(--sl-color-white));
-  --tb-soft: var(--ink-soft, var(--sl-color-gray-2));
-  --tb-line: var(--line, var(--sl-color-gray-5));
-  --tb-panel: var(--panel, var(--sl-color-bg));
-  --tb-accent: var(--facet, var(--sl-color-accent));
-  --tb-focus: var(--facet-2, var(--sl-color-accent-high));
+  --tb-ink: #0f2430; --tb-soft: #3f5f6e; --tb-line: #d3e1e8; --tb-panel: #ffffff; --tb-accent: #2f6f8f; --tb-focus: #3d8fb8; --tb-bar: #eef4f7;
   display: flex; align-items: center; gap: 1.4rem; width: 100%; min-width: 0;
-  font-family: var(--sans, var(--__sl-font));
+  font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.5;
 }
+:root[data-theme='dark'] .kv-top { --tb-ink: #e5f0f5; --tb-soft: #a2bcc8; --tb-line: #1d3947; --tb-panel: #102631; --tb-accent: #62b7e3; --tb-focus: #8bd0f0; --tb-bar: #0a1a22; }
+/* The docs' own header bar takes the course's colors, so both pages show the same bar. */
+:root header.header { background: var(--tb-bar, #eef4f7); border-bottom-color: #d3e1e8; }
+:root[data-theme='dark'] header.header { background: #0a1a22; border-bottom-color: #1d3947; }
 .kv-host { width: 100%; }
 .kv-mark { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 750; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--tb-ink); text-decoration: none; }
 .kv-mark svg { width: 1.7rem; height: 1.7rem; flex: none; }
@@ -48,3 +47,5 @@
   .kv-nav a[data-nav='docs'], .kv-gh { display: none; }
   .kv-mark span { display: none; }
 }
+:root header.header { padding-block: 0; }
+.kv-host, .kv-host .kv-top { height: 100%; }
