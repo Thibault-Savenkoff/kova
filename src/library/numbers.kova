@@ -59,6 +59,19 @@ extend Int {
         }
         return a
     }
+    /// The remainder of the Euclidean division: never negative (`-7.rem_euclid(2)` is `1`).
+    fn rem_euclid(self, other: Int) -> Int {
+        let size: Int := other.abs
+        return ((self % size) + size) % size
+    }
+    /// The quotient of the Euclidean division, so that `a = q * b + r` with `0 <= r < b.abs`.
+    fn div_euclid(self, other: Int) -> Int {
+        return (self - self.rem_euclid(other)) / other
+    }
+    /// Both at once: `let (q, r): (Int, Int) := 17.divmod(5)`.
+    fn divmod(self, other: Int) -> (Int, Int) {
+        return (self.div_euclid(other), self.rem_euclid(other))
+    }
     /// `5.factorial` is 1 * 2 * 3 * 4 * 5; past 20 it overflows (use a `BigInt`).
     fn factorial(self) -> Int {
         var product: Int := 1
@@ -110,6 +123,19 @@ extend BigInt {
             b := rest
         }
         return a
+    }
+    /// The remainder of the Euclidean division: never negative (`-7.to_bigint.rem_euclid(2.to_bigint)` is `1`).
+    fn rem_euclid(self, other: BigInt) -> BigInt {
+        let size: BigInt := other.abs
+        return ((self % size) + size) % size
+    }
+    /// The quotient of the Euclidean division, so that `a = q * b + r` with `0 <= r < b.abs`.
+    fn div_euclid(self, other: BigInt) -> BigInt {
+        return (self - self.rem_euclid(other)) / other
+    }
+    /// Both at once: `let (q, r): (BigInt, BigInt) := 17.to_bigint.divmod(5.to_bigint)`.
+    fn divmod(self, other: BigInt) -> (BigInt, BigInt) {
+        return (self.div_euclid(other), self.rem_euclid(other))
     }
     fn factorial(self) -> BigInt {
         var product: BigInt := 1

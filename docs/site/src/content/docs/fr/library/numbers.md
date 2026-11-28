@@ -30,6 +30,52 @@ Une méthode s'attache plus fort que `-` : `-5.abs` est `-(5.abs)`, donc `-5`. �
 `5`, et `(-2.5).floor` pour `-3`.
 :::
 
+## Quotient et reste
+
+`/` donne le quotient et `%` le reste d'une division entre nombres entiers : ils vont ensemble,
+`a = (a / b) * b + (a % b)`.
+
+```kova
+fn main {
+    let a: Int := 17
+    let b: Int := 5
+    print("{a} = {a / b} × {b} + {a % b}")
+    print(-7 / 2)
+    print(-7 % 2)
+}
+```
+
+```text
+17 = 3 × 5 + 2
+-3
+-1
+```
+
+`%` n'est pas un pourcentage : c'est seulement le reste. On s'en sert surtout pour tester la parité
+(`n % 2 = 0`), la divisibilité (`n % 5 = 0`) et pour revenir au début (`index % taille`).
+
+Pour un nombre négatif, `/` coupe vers zéro, donc le reste est négatif aussi (`-7 % 2` vaut `-1`).
+La division euclidienne laisse toujours un reste de `0` à `b.abs - 1` ; c'est elle qu'il faut pour
+faire le tour d'une List ou d'une horloge avec un nombre qui peut être négatif :
+
+```kova
+fn main {
+    let (q, r): (Int, Int) := 17.divmod(5)
+    print("{q} {r}")
+    print((-7).div_euclid(2))
+    print((-7).rem_euclid(2))
+}
+```
+
+```text
+3 2
+-4
+1
+```
+
+`a.div_euclid(b)`, `a.rem_euclid(b)` et `a.divmod(b)` (les deux dans un tuple) existent pour `Int`
+et pour `BigInt`. `%` ne s'applique pas à un `Float`.
+
 ## `Int`
 
 Un nombre entier de 64 bits, de −9 223 372 036 854 775 808 à 9 223 372 036 854 775 807. S'écrit
@@ -41,6 +87,8 @@ Un nombre entier de 64 bits, de −9 223 372 036 854 775 808 à 9 223 372 036 85
 | `n.min(other: Int) -> Int` | le plus petit des deux. |
 | `n.max(other: Int) -> Int` | le plus grand des deux. |
 | `n.pow(e: Int) -> Int` | `n` à la puissance `e` ; `e` ne doit pas être négatif. |
+| `n.div_euclid(autre: Int) -> Int`, `n.rem_euclid(autre: Int) -> Int` | le quotient et le reste de la division euclidienne : le reste n'est jamais négatif. |
+| `n.divmod(autre: Int) -> (Int, Int)` | les deux à la fois : `17.divmod(5)` vaut `(3, 2)`. |
 | `n.gcd(autre: Int) -> Int` | le plus grand nombre qui divise les deux (`12.gcd(18)` vaut `6`). |
 | `n.factorial -> Int` | `1 * 2 * … * n` (`5.factorial` vaut `120`) ; au-delà de `20` ça déborde : utilisez un `BigInt`. |
 | `n.to_float -> Float` | le même nombre en `Float`. |
@@ -132,6 +180,7 @@ petit devient un `BigInt` là où on en attend un.
 | `b.pow(e: Int) -> BigInt` | `b` puissance `e` (`2.to_bigint.pow(100)` vaut `1267650600228229401496703205376`). |
 | `b.abs -> BigInt` | la valeur sans son signe. |
 | `b.min(autre: BigInt)`, `b.max(autre: BigInt) -> BigInt` | le plus petit, le plus grand. |
+| `b.div_euclid(autre)`, `b.rem_euclid(autre)`, `b.divmod(autre)` | la division euclidienne, comme pour `Int`. |
 | `b.gcd(autre: BigInt) -> BigInt` | le plus grand nombre qui divise les deux. |
 | `b.factorial -> BigInt` | `1 * 2 * … * b` (`25.to_bigint.factorial` vaut `15511210043330985984000000`). |
 | `b.to_int -> Int?` | le même nombre en `Int`, `none` s'il ne tient pas. |

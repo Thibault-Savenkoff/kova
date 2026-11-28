@@ -29,6 +29,52 @@ A method binds more tightly than `-`: `-5.abs` is `-(5.abs)`, so `-5`. Write `(-
 `(-2.5).floor` for `-3`.
 :::
 
+## Quotient and remainder
+
+`/` gives the quotient and `%` the remainder of a division between whole numbers: they go together,
+`a = (a / b) * b + (a % b)`.
+
+```kova
+fn main {
+    let a: Int := 17
+    let b: Int := 5
+    print("{a} = {a / b} × {b} + {a % b}")
+    print(-7 / 2)
+    print(-7 % 2)
+}
+```
+
+```text
+17 = 3 × 5 + 2
+-3
+-1
+```
+
+`%` is not a percentage: it is only the remainder. Its usual uses are testing parity (`n % 2 = 0`),
+divisibility (`n % 5 = 0`) and going back to the start (`index % size`).
+
+For a negative number, `/` cuts towards zero, so the remainder is negative too (`-7 % 2` is `-1`).
+The Euclidean division always leaves a remainder from `0` to `b.abs - 1`; it is what to use to go
+round a List or a clock with a number that may be negative:
+
+```kova
+fn main {
+    let (q, r): (Int, Int) := 17.divmod(5)
+    print("{q} {r}")
+    print((-7).div_euclid(2))
+    print((-7).rem_euclid(2))
+}
+```
+
+```text
+3 2
+-4
+1
+```
+
+`a.div_euclid(b)`, `a.rem_euclid(b)` and `a.divmod(b)` (both in a tuple) exist for `Int` and for
+`BigInt`. `%` does not apply to a `Float`.
+
 ## `Int`
 
 A whole number of 64 bits, from −9,223,372,036,854,775,808 to 9,223,372,036,854,775,807. Written
@@ -40,6 +86,8 @@ A whole number of 64 bits, from −9,223,372,036,854,775,808 to 9,223,372,036,85
 | `n.min(other: Int) -> Int` | the smaller of the two. |
 | `n.max(other: Int) -> Int` | the larger of the two. |
 | `n.pow(e: Int) -> Int` | `n` to the power `e`; `e` must not be negative. |
+| `n.div_euclid(other: Int) -> Int`, `n.rem_euclid(other: Int) -> Int` | the quotient and the remainder of the Euclidean division: the remainder is never negative. |
+| `n.divmod(other: Int) -> (Int, Int)` | both at once: `17.divmod(5)` is `(3, 2)`. |
 | `n.gcd(other: Int) -> Int` | the greatest number that divides both (`12.gcd(18)` is `6`). |
 | `n.factorial -> Int` | `1 * 2 * … * n` (`5.factorial` is `120`); past `20` it overflows: use a `BigInt`. |
 | `n.to_float -> Float` | the same number as a `Float`. |
@@ -131,6 +179,7 @@ becomes a `BigInt` where one is expected.
 | `b.pow(e: Int) -> BigInt` | `b` to the power `e` (`2.to_bigint.pow(100)` is `1267650600228229401496703205376`). |
 | `b.abs -> BigInt` | the value without its sign. |
 | `b.min(other: BigInt)`, `b.max(other: BigInt) -> BigInt` | the smaller, the larger. |
+| `b.div_euclid(other)`, `b.rem_euclid(other)`, `b.divmod(other)` | the Euclidean division, as for `Int`. |
 | `b.gcd(other: BigInt) -> BigInt` | the greatest number that divides both. |
 | `b.factorial -> BigInt` | `1 * 2 * … * b` (`25.to_bigint.factorial` is `15511210043330985984000000`). |
 | `b.to_int -> Int?` | the same number as an `Int`, `none` if it does not fit. |

@@ -19,6 +19,9 @@ fn main {
     print(a.gcd(30))
     let f: BigInt := 25
     print(f.factorial)
+    print(17.divmod(5))
+    print((-7).divmod(2))
+    print((-7).rem_euclid(2))
 }
 
 // expect: 3.0
@@ -36,3 +39,6 @@ fn main {
 // expect: 2
 // expect: 30
 // expect: 15511210043330985984000000
+// expect: (3, 2)
+// expect: (-4, 1)
+// expect: 1
