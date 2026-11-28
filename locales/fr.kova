@@ -200,6 +200,7 @@ lang fr {
     habit_increment := "écrivez `x {sign}= 1`"
     habit_power := "écrivez `x.pow(n)`"
     habit_default := "écrivez `x else valeur`"
+    habit_unknown_start := "`{name}` n’est pas une fonction de ce programme, et deux mots ne peuvent pas se suivre sur une ligne. Une ligne est un appel comme `print(\"…\")`, une déclaration comme `let x: Int := 1`, ou `if`, `while`, `for`, `return`"
     type_after_name_help := "un nom est suivi de son type : `{name}: Int`"
     comma_missing_help := "séparez les arguments par des virgules : `add(1, 2)`"
     habit_elif := "écrivez `else if`"
