@@ -5781,6 +5781,17 @@ impl Checker<'_> {
                         known.extend(STRING_METHODS.iter().map(|n| format!("`{n}`")));
                     }
                     known.extend(NUMBER_METHODS.iter().filter(|n| number_method(&t, n).is_some()).map(|n| format!("`{n}`")));
+                    // What `extend` added (the numbers' methods written in Kova, or the program's own).
+                    let prefix = format!("{}.", t.text());
+                    let mut added: Vec<String> = (self.functions.iter())
+                        .filter(|(_, sig)| sig.receiver.is_some())
+                        .filter_map(|(k, _)| k.strip_prefix(&prefix))
+                        .filter(|n| !JSON_METHODS.contains(n))
+                        .map(|n| format!("`{n}`"))
+                        .filter(|n| !known.contains(n))
+                        .collect();
+                    added.sort();
+                    known.extend(added);
                     let mut d = Diag::new(name.span, t!("no_method", type = t.text(), name = name.text));
                     if t == Type::Int && number_method(&Type::Float, &name.text).is_some() {
                         let code = format!("{}.to_float.{}", &self.src[receiver.span.start..receiver.span.end], name.text);
