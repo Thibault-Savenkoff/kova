@@ -333,7 +333,10 @@ impl Parser<'_> {
             // `print "hi"`, `wesh mon`: a call needs its parentheses.
             // Only for a function that exists: `print` or a `fn name` of this file.
             (_, _) if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident && matches!(self.kind(), Kind::Str | Kind::Int(_) | Kind::Float(_) | Kind::Ident | Kind::Type) => {
-                let declared = before == "print" || self.t.windows(2).any(|w| w[0].kind == Kind::Keyword("fn") && w[1].kind == Kind::Ident && self.text(w[1].span) == before);
+                // `files.read "x"`: a name after a dot is a library function or a method.
+                let dotted = self.pos > 2 && self.t[self.pos - 2].kind == Kind::Sym(".") && self.t[self.pos - 3].kind == Kind::Ident;
+                let before = if dotted { format!("{}.{before}", self.text(self.t[self.pos - 3].span)) } else { before };
+                let declared = dotted || before == "print" || self.t.windows(2).any(|w| w[0].kind == Kind::Keyword("fn") && w[1].kind == Kind::Ident && self.text(w[1].span) == before);
                 if declared { t!("habit_call", name = before, arg = now) } else { t!("habit_unknown_start", name = before) }
             }
             _ => return None,
