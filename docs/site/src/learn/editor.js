@@ -142,7 +142,8 @@ export function makeEditor(parent, { doc, onRun, onChange, label }) {
       extensions: [
         lineNumbers(),
         history(),
-        drawSelection(),
+        // On touch screens the system draws the selection: its handles then sit where the text is.
+        ...(matchMedia('(pointer: coarse)').matches ? [] : [drawSelection()]),
         highlightActiveLine(),
         indentOnInput(),
         indentUnit.of(' '.repeat(STEP)),
