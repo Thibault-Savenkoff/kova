@@ -245,3 +245,8 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 .tok-operator { color: var(--c-operator); }
 .tok-definition { color: var(--c-function); font-weight: 600; }
 .tok-function { color: var(--c-function); }
+
+/* A phone's browser zooms the page when a field with text smaller than 16px gets focus. */
+@media (pointer: coarse) {
+  .cm-editor .cm-scroller { font-size: 16px !important; }
+}
