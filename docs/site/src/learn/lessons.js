@@ -154,12 +154,12 @@ export const chapters = [
         text: {
           en: [
             'A text (`String`) has **methods**: actions written after a dot. `"kova".to_upper` gives `"KOVA"`. Methods that need nothing extra are written without parentheses.',
-            'You can chain them: `name.trim.to_upper` removes the spaces around, then changes the case.',
+            'You can chain them: `name.trim.to_upper` removes the spaces around, then turns the text into capitals.',
             { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
           ],
           fr: [
             'Un texte (`String`) a des **méthodes** : des actions écrites après un point. `"kova".to_upper` donne `"KOVA"`. Une méthode qui n’a besoin de rien s’écrit sans parenthèses.',
-            'On peut les enchaîner : `name.trim.to_upper` retire les espaces autour, puis change la casse.',
+            'On peut les enchaîner : `name.trim.to_upper` retire les espaces autour, puis met le texte en majuscules.',
             { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
           ],
         },
@@ -168,7 +168,7 @@ export const chapters = [
         solution: 'fn main {\n    let city: String := "Montpellier"\n    print(city.to_upper)\n    print(city.length)\n}\n',
         expect: 'MONTPELLIER\n11',
         hints: [
-          T('One method changes the case of a text, another counts its characters: see the String page of the documentation.', 'Une méthode change la casse d’un texte, une autre compte ses caractères : regarde la page String de la documentation.'),
+          T('One method turns a text into capitals, another counts its characters: see the String page of the documentation.', 'Une méthode met un texte en majuscules, une autre compte ses caractères : regarde la page String de la documentation.'),
         ],
       },
     ],
