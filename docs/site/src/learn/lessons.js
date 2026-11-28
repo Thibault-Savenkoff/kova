@@ -234,12 +234,12 @@ export const chapters = [
         title: T('match: one value, many cases', 'match : une valeur, plusieurs cas'),
         text: {
           en: [
-            '`match` compares a value with several patterns and runs the first that fits. A pattern can be a value (`0`), a range (`1..=9`), several values (`10, 20`) or `_` for all the others. A range may leave an end open: `90..` means 90 and anything above.',
+            '`match` compares a value with several patterns and runs the first that fits. A pattern can be a value (`0`), a range (`1..=9`), several values (`10, 20`) or `_` for all the others. A range may leave an end open: `1000..` means 1000 and anything above.',
             { code: 'fn main {\n    let n: Int := 5\n    let size: String := match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n    print(size)\n}' },
             'Like `if`, a `match` is a value: here it is stored in `size`. Here `n` is 5, so the pattern `1..=9` fits and `size` is `"small"`.',
           ],
           fr: [
-            '`match` compare une valeur à plusieurs motifs et exécute le premier qui convient. Un motif peut être une valeur (`0`), un intervalle (`1..=9`), plusieurs valeurs (`10, 20`) ou `_` pour tous les autres. Un intervalle peut rester ouvert : `90..` veut dire 90 et tout ce qui est au-dessus.',
+            '`match` compare une valeur à plusieurs motifs et exécute le premier qui convient. Un motif peut être une valeur (`0`), un intervalle (`1..=9`), plusieurs valeurs (`10, 20`) ou `_` pour tous les autres. Un intervalle peut rester ouvert : `1000..` veut dire 1000 et tout ce qui est au-dessus.',
             { code: 'fn main {\n    let n: Int := 5\n    let size: String := match n {\n        0 => "none"\n        1..=9 => "small"\n        _ => "big"\n    }\n    print(size)\n}' },
             'Comme `if`, un `match` est une valeur : ici elle est rangée dans `size`. Ici `n` vaut 5, donc le motif `1..=9` convient et `size` vaut `"small"`.',
           ],
