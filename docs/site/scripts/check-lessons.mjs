@@ -18,19 +18,21 @@ async function run(source, french = 0) {
 }
 
 let bad = 0;
+const pick = (x, lang) => (typeof x === 'string' ? x : x[lang]);
 for (const l of flat) {
   for (const french of [0, 1]) {
-    const a = await run(l.solution, french);
+    const lang = french ? 'fr' : 'en';
+    const a = await run(pick(l.solution, lang), french);
     const out = a.out.replace(/\n$/, '');
-    if (!a.ok || out !== l.expect) {
+    if (!a.ok || out !== pick(l.expect, lang)) {
       bad++;
-      console.error(`✗ ${l.id} (${french ? 'fr' : 'en'}): expected ${JSON.stringify(l.expect)}, got ${JSON.stringify(out)} ${a.err}`);
+      console.error(`✗ ${l.id} (${lang}): expected ${JSON.stringify(pick(l.expect, lang))}, got ${JSON.stringify(out)} ${a.err}`);
     }
   }
   for (const lang of ['en', 'fr']) {
     const starter = typeof l.starter === 'string' ? l.starter : l.starter[lang];
     const s = await run(starter, lang === 'fr' ? 1 : 0);
-    if (s.ok && s.out.replace(/\n$/, '') === l.expect) {
+    if (s.ok && s.out.replace(/\n$/, '') === pick(l.expect, lang)) {
       bad++;
       console.error(`✗ ${l.id} (${lang}): the starter already passes`);
     }

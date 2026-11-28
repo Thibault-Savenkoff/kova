@@ -244,7 +244,7 @@ function workbench({ code, lesson, label }) {
     button.disabled = false;
     button.textContent = UI.run;
     if (r.diags?.length) editor.mark(r.diags);
-    const shown = output(r, lesson?.expect);
+    const shown = output(r, lesson && pick(lesson.expect));
     result.innerHTML = shown.html;
     result.classList.toggle('has-error', !!(r.err || r.timeout || r.crashed));
     if (shown.ok && lesson) {
@@ -317,10 +317,10 @@ function lessonView(id) {
     hintLabel();
   });
   solutionButton.addEventListener('click', () => {
-    document.getElementById('solution-box').innerHTML = `<div class="reveal"><h3>${UI.solutionTitle}</h3><pre class="sample"><code>${highlight(lesson.solution)}</code></pre><button class="button small" id="use" type="button">${UI.useSolution}</button></div>`;
+    document.getElementById('solution-box').innerHTML = `<div class="reveal"><h3>${UI.solutionTitle}</h3><pre class="sample"><code>${highlight(pick(lesson.solution))}</code></pre><button class="button small" id="use" type="button">${UI.useSolution}</button></div>`;
     solutionButton.hidden = true;
     document.getElementById('use').addEventListener('click', () => {
-      editor.set(lesson.solution);
+      editor.set(pick(lesson.solution));
       editor.focus();
     });
   });
