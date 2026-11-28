@@ -5,6 +5,7 @@
   "scripts": {
     "build:wasm": "sh build-wasm.sh",
     "build": "python3 check.py && node scripts/check-lessons.mjs && astro build",
+    "dev": "astro dev",
     "preview": "astro preview"
   },
   "dependencies": {
