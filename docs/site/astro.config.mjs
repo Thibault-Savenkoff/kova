@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { readFileSync } from 'node:fs';
+import { unified } from '@astrojs/markdown-remark';
 
 // Kova's colors come from the editor extension's grammar, so the site and the editor agree.
 const kova = JSON.parse(readFileSync(new URL('../../editors/vscode/syntaxes/kova.tmLanguage.json', import.meta.url)));
@@ -23,7 +24,7 @@ function withBase() {
 export default defineConfig({
   site: 'https://thibault-savenkoff.github.io',
   base,
-  markdown: { rehypePlugins: [withBase] },
+  markdown: { processor: unified({ rehypePlugins: [withBase] }) },
   integrations: [
     starlight({
       title: 'Kova',
