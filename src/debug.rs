@@ -189,7 +189,7 @@ fn program(path: &str) -> Result<(kir::Program, Vec<String>), String> {
         _ => return Err(diags.iter().map(|d| diag::render(d, &sources) + "\n").collect()),
     };
     if !tree.functions.iter().any(|f| f.name.text == "main") {
-        return Err(diag::render(&diag::Diag::new(diag::Span::new(0, 0), t!("main_missing")), &sources));
+        return Err(diag::render(&diag::Diag::new(diag::Span::new(0, 0), t!("main_missing")).help(t!("main_missing_help")), &sources));
     }
     let program = kir::translate(&tree, &info, &sources.text, true, false, false, true);
     Ok((program, sources.files.iter().map(|(p, _)| p.clone()).collect()))

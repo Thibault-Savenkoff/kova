@@ -153,7 +153,7 @@ fn kova() {
     }
 
     if !matches!(command, Command::Test { .. }) && !tree.functions.iter().any(|f| f.name.text == "main") {
-        eprintln!("{}", diag::render(&diag::Diag::new(diag::Span::new(0, 0), t!("main_missing")), &sources));
+        eprintln!("{}", diag::render(&diag::Diag::new(diag::Span::new(0, 0), t!("main_missing")).help(t!("main_missing_help")), &sources));
         exit(1);
     }
     // The `header`'s language, written into an executable.

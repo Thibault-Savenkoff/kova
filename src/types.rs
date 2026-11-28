@@ -2405,6 +2405,14 @@ impl Checker<'_> {
             "this" => Some("self"),
             "loop" => Some("while true"),
             "files.make_dir" => Some("files.make_folder"),
+            // A type named as in another language.
+            "Integer" | "integer" | "int" | "long" | "short" => Some("Int"),
+            "Double" | "double" | "float" | "decimal" => Some("Float"),
+            "Boolean" | "boolean" | "bool" => Some("Bool"),
+            "str" | "Str" => Some("String"),
+            "char" | "Character" => Some("Char"),
+            "array" | "Array" | "ArrayList" | "Vec" | "vector" => Some("List"),
+            "dict" | "Dict" | "HashMap" | "dictionary" => Some("Map"),
             _ => None,
         };
         let vars = self.scopes.iter().flat_map(|s| s.keys());
@@ -3753,6 +3761,10 @@ impl Checker<'_> {
                 d = d.help(t!("no_big_conversion"));
             } else if *expected == Type::String && matches!(t, Type::Int | Type::Float | Type::Bool | Type::Char) {
                 d = d.help(t!("text_plus_help"));
+            } else if *expected == Type::Bool {
+                d = d.help(t!("bool_expected_help"));
+            } else if matches!(&t, Type::Optional(inner) if **inner == *expected) {
+                d = d.help(t!("optional_given_help", type = t.text()));
             }
             self.diags.push(d);
         }
@@ -3771,6 +3783,8 @@ impl Checker<'_> {
         let d = Diag::new(e.span, t!("applies_to", what = what, allowed = names, given = t.text()));
         self.diags.push(if what == "`*`" && t == Type::String {
             d.help(t!("text_times_help"))
+        } else if matches!(t, Type::Optional(_)) {
+            d.help(t!("optional_operand_help", type = t.text()))
         } else if matches!(t, Type::Struct(_) | Type::Enum(_)) {
             d.help(t!("operator_help", op = what.trim_matches('`'), type = t.text()))
         } else {
@@ -3964,7 +3978,9 @@ impl Checker<'_> {
     fn arguments(&mut self, name: &Name, args: &[Expr], params: &[(Mode, Type)], typed: &[Option<Type>]) {
         if params.len() != args.len() {
             let msg = t!("argument_count", name = name.text, expected = params.len(), given = args.len());
-            self.error(name.span, msg);
+            let kinds: Vec<String> = params.iter().map(|(_, t)| t.text()).collect();
+            let help = t!("argument_count_help", signature = format!("{}({})", name.text, kinds.join(", ")));
+            self.diags.push(Diag::new(name.span, msg).help(help));
         }
         for (i, a) in args.iter().enumerate() {
             let Some((mode, t)) = params.get(i) else {
@@ -5019,7 +5035,10 @@ impl Checker<'_> {
                 if self.diags.len() == mark && !matches!(found, Type::Error | Type::Unit) && matches!(pattern, Pattern::Name(..)) {
                     self.untyped.push((span, found.text()));
                 }
-                self.diags.push(Diag::new(span, t!("type_required", name = name)).help(help));
+                // The value's own error comes first (`let l := []`): one problem, one message.
+                if self.diags.len() == mark {
+                    self.diags.push(Diag::new(span, t!("type_required", name = name)).help(help));
+                }
                 self.bind(pattern, &found, if *mutable { VarKind::Var } else { VarKind::Let });
             }
             // `for (a, b) in l`: the element's type is known, as for `for x in l`.

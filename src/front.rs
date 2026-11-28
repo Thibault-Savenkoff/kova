@@ -144,7 +144,10 @@ pub fn load(path: &str, source: &str) -> (ast::File, usize, Vec<diag::Diag>, dia
             let shown = if dir_text.is_empty() { format!("{path}.kova") } else { format!("{dir_text}{sep}{path}.kova") };
             let file = std::path::PathBuf::from(&shown);
             let Some(text) = bundled.map(String::from).or_else(|| std::fs::read_to_string(&file).ok()) else {
-                diags.push(diag::Diag::new(imp.module.span, t!("import_not_found", file = shown)));
+                let mut names: Vec<&str> = crate::types::MODULES.to_vec();
+                names.sort();
+                let help = t!("import_not_found_help", name = m, modules = names.join(", "));
+                diags.push(diag::Diag::new(imp.module.span, t!("import_not_found", file = shown)).help(help));
                 continue;
             };
             let shown = if bundled.is_some() { format!("{m}.kova") } else { shown };

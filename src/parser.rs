@@ -241,6 +241,18 @@ struct Parser<'a> {
     private: Vec<(String, Span)>,
 }
 
+/// A type written the way another language names it, and its Kova name (`int` -> `Int`).
+fn c_type(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "int" | "long" | "short" | "integer" => "Int",
+        "float" | "double" => "Float",
+        "string" | "str" => "String",
+        "bool" | "boolean" => "Bool",
+        "char" => "Char",
+        _ => return None,
+    })
+}
+
 impl Parser<'_> {
     // ---- Tools ----
 
@@ -311,6 +323,17 @@ impl Parser<'_> {
             (_, "=>") if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident => t!("habit_block_type", name = before),
             (_, "and") => t!("habit_and"),
             (_, "or") => t!("habit_or"),
+            (_, "elif") => t!("habit_elif"),
+            (_, "do") => t!("habit_do"),
+            (_, "to") if self.pos > 0 && matches!(self.t[self.pos - 1].kind, Kind::Int(_) | Kind::Ident) => t!("habit_range"),
+            // `int x = 5`, `string name`: a type written first, as in C or Java.
+            (b, _) if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident && matches!(self.kind(), Kind::Ident) && c_type(b).is_some() => {
+                t!("habit_c_declaration", name = now, type = c_type(b).unwrap())
+            }
+            // `print "hi"`, `wesh mon`: a call needs its parentheses.
+            (_, _) if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident && matches!(self.kind(), Kind::Str | Kind::Int(_) | Kind::Float(_) | Kind::Ident | Kind::Type) => {
+                t!("habit_call", name = before, arg = now)
+            }
             _ => return None,
         })
     }
@@ -319,7 +342,26 @@ impl Parser<'_> {
             return Ok(self.advance().span);
         }
         let msg = t!("expected_symbol", symbol = s, found = self.describe());
-        self.error(self.token().span, msg)
+        // `fn f: Int {`: the result is written after `->`.
+        let named = self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident;
+        let help = match (s, self.kind()) {
+            ("{", Kind::Sym(":")) => Some(t!("result_arrow_help")),
+            ("{", _) => Some(t!("block_expected_help")),
+            // `fn add(a, b)`, `struct P { x }`: a name is followed by its type.
+            (":", _) if named => {
+                let name = self.text(self.t[self.pos - 1].span);
+                Some(t!("type_after_name_help", name = name))
+            }
+            _ => None,
+        };
+        match help {
+            Some(h) if self.habit().is_none() => {
+                let span = self.token().span;
+                self.diags.push(Diag::new(span, msg).help(h));
+                Err(())
+            }
+            _ => self.error(self.token().span, msg),
+        }
     }
     fn expr(&mut self, span: Span, kind: ExprKind) -> Expr {
         self.ids += 1;
@@ -722,7 +764,20 @@ impl Parser<'_> {
                 }
                 _ => {
                     let msg = t!("declaration_expected", found = self.describe());
-                    self.error(self.token().span, msg)
+                    let word = self.text(self.token().span);
+                    let help = match word.as_str() {
+                        "class" | "record" | "object" => Some(t!("habit_class")),
+                        "func" | "function" | "def" | "fun" | "void" | "public" | "static" => Some(t!("habit_func")),
+                        _ => None,
+                    };
+                    match help {
+                        Some(h) => {
+                            let span = self.token().span;
+                            self.diags.push(Diag::new(span, msg).help(h));
+                            Err(())
+                        }
+                        None => self.error(self.token().span, msg),
+                    }
                 }
             };
             if read.is_err() {
@@ -2551,6 +2606,18 @@ impl Parser<'_> {
             };
             args.push(arg);
             if !self.is_sym(")") {
+                // `print(1` then a line end or `}`: the `)` was forgotten, not a `,`.
+                if matches!(self.kind(), Kind::Newline | Kind::Eof | Kind::Sym("}")) {
+                    let msg = t!("paren_missing", found = self.describe());
+                    return self.error(self.token().span, msg);
+                }
+                // `add(1 2)`: two values side by side, a comma is missing.
+                if matches!(self.kind(), Kind::Str | Kind::Int(_) | Kind::Float(_) | Kind::Ident | Kind::Type) {
+                    let msg = t!("expected_symbol", symbol = ",", found = self.describe());
+                    let span = self.token().span;
+                    self.diags.push(Diag::new(span, msg).help(t!("comma_missing_help")));
+                    return Err(());
+                }
                 self.expect(",")?;
             }
         }

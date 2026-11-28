@@ -45,6 +45,7 @@ erreur: `+` s'applique à `Int`, `Float`, `String` ou `BigInt`, pas à `Int?`
   |
 3 |     print(a + 1)
   |           ^
+  = aide : `Int?` peut ne rien contenir : testez-le d’abord avec `if v := x { … }`, ou donnez une valeur par défaut avec `x else 0`
 ```
 
 Quatre façons de le vérifier :

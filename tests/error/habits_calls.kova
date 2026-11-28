@@ -1,0 +1,6 @@
+// A call written without parentheses, a C-style declaration, `elif`: the help says what Kova wants.
+fn main {
+    print "salut"
+    int x = 5
+}
+// error: help: to call a function, put its arguments in parentheses: `print("salut")`
