@@ -41,10 +41,14 @@
 @media (max-width: 50rem) {
   .kv-top { gap: 0.8rem; }
   .kv-nav { gap: 0.7rem; }
-  .kv-nav a[data-nav='play'] { display: none; }
 }
 @media (max-width: 34rem) {
   .kv-gh { display: none; }
+  .kv-top { gap: 0.6rem; }
+  .kv-nav { gap: 0.6rem; }
+  .kv-nav a { font-size: 0.88rem; }
+  .kv-tools { gap: 0.35rem; }
+  .kv-pill { min-width: 2rem; height: 2rem; padding: 0 0.45rem; }
   .kv-mark span { display: none; }
 }
 :root header.header { padding-block: 0; }
