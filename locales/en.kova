@@ -205,7 +205,7 @@ lang en {
     habit_let_condition := "a condition is an expression: declare the variable on the line above, or test an optional with `if v := x \{ … \}`"
     habit_generic_brackets := "type arguments go between `<` and `>`: `{name}<Int>`"
     habit_try := "Kova has no `try`, `catch` or `throw`: a function that may fail returns `T or E`, and `?` passes the error up"
-    habit_switch := "there is no `switch`: use `match` : `match x \{ 1 => … _ => … \}`"
+    habit_switch := "there is no `switch`: use `match`: `match x \{ 1 => … _ => … \}`"
     habit_new := "there is no `new`: write `Name \{ field := value \}`"
     case_arrow_help := "a case is written with `=>`: `1 => print(\"one\")`"
     habit_hash := "a comment starts with `//`"
