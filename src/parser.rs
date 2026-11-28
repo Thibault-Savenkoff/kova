@@ -1924,7 +1924,19 @@ impl Parser<'_> {
                     return Err(());
                 }
                 // `for (let i: Int := 0; i < 3; i += 1)`: Kova has no loop written like that.
-                if self.is_sym("(") && matches!(self.t.get(self.pos + 1).map(|t| t.kind), Some(Kind::Keyword("let" | "var"))) {
+                // A tuple `(a, b)` is followed by `in`; anything else in parentheses is a C loop.
+                let mut depth = 0;
+                let close = self.t[self.pos..].iter().position(|t| {
+                    match t.kind {
+                        Kind::Sym("(") => depth += 1,
+                        Kind::Sym(")") => depth -= 1,
+                        _ => {}
+                    }
+                    depth == 0
+                });
+                let tuple_then_in = close.is_some_and(|c| self.t.get(self.pos + c + 1).is_some_and(|t| t.kind == Kind::Keyword("in")));
+                let assigns = matches!(self.t.get(self.pos).map(|t| t.kind), Some(Kind::Ident)) && matches!(self.t.get(self.pos + 1).map(|t| t.kind), Some(Kind::Sym("=" | ":=")));
+                if (self.is_sym("(") && !tuple_then_in) || assigns {
                     let span = self.token().span;
                     self.diags.push(Diag::new(span, t!("for_c_style")).help(t!("for_c_style_help")));
                     return Err(());

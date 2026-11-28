@@ -164,7 +164,7 @@ fn raw_tokens(source: &str) -> (Vec<(Token, bool)>, Vec<Diag>) {
             let d = Diag::new(Span::new(start, i), t!("unexpected_char", char = c));
             // One `;` mistake per line is enough (`for (…; …; …)` would say it three times).
             let line_start = source[..start].rfind('\n').map_or(0, |n| n + 1);
-            let c_for = source[line_start..].trim_start().starts_with("for (");
+            let c_for = source[line_start..].trim_start().starts_with("for ");
             let again = c == ';' && (c_for || diags.last().is_some_and(|l| source.get(l.span.start..l.span.start + 1) == Some(";") && !source[l.span.end..start].contains('\n')));
             if !again {
                 diags.push(if c == ';' { d.help(t!("habit_semicolon")) } else { d });
