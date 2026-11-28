@@ -167,7 +167,11 @@ fn raw_tokens(source: &str) -> (Vec<(Token, bool)>, Vec<Diag>) {
             let c_for = source[line_start..].trim_start().starts_with("for ");
             let again = c == ';' && (c_for || diags.last().is_some_and(|l| source.get(l.span.start..l.span.start + 1) == Some(";") && !source[l.span.end..start].contains('\n')));
             if !again {
-                diags.push(if c == ';' { d.help(t!("habit_semicolon")) } else { d });
+                diags.push(match c {
+                    ';' => d.help(t!("habit_semicolon")),
+                    '#' => d.help(t!("habit_hash")),
+                    _ => d,
+                });
             }
             continue;
         };

@@ -1782,7 +1782,7 @@ pub fn check(f: &File, nb_exprs: usize, src: &str) -> (Info, Vec<Diag>) {
     if let Some(m) = f.functions.iter().find(|f| f.name.text == "main")
         && (!m.params.is_empty() || m.ret.is_some())
     {
-        c.error(m.name.span, t!("main_signature"));
+        c.diags.push(Diag::new(m.name.span, t!("main_signature")).help(t!("main_signature_help")));
     }
 
     // A translation file contains only `lang` blocks.
@@ -2418,6 +2418,10 @@ impl Checker<'_> {
             "this" => Some("self"),
             "loop" => Some("while true"),
             "files.make_dir" => Some("files.make_folder"),
+            "println" | "puts" | "echo" | "printf" | "console.log" => Some("print"),
+            "len" | "size" | "count" => Some("s.length"),
+            "parseInt" | "parse_int" | "atoi" => Some("s.to_int"),
+            "input" | "readline" | "readLine" | "gets" => Some("read_line"),
             // A type named as in another language.
             "Integer" | "integer" | "int" | "long" | "short" => Some("Int"),
             "Double" | "double" | "float" | "decimal" => Some("Float"),
@@ -2428,6 +2432,12 @@ impl Checker<'_> {
             "dict" | "Dict" | "HashMap" | "dictionary" => Some("Map"),
             _ => None,
         };
+        // A field named inside its own method: `x` for `self.x`.
+        let field = self.lookup("self").and_then(|v| match &v.ty {
+            Type::Struct(d) => d.fields().iter().any(|(f, _)| f == name).then(|| format!("self.{name}")),
+            _ => None,
+        });
+        let word = word.or(field.as_deref());
         let vars = self.scopes.iter().flat_map(|s| s.keys());
         let known = vars.chain(self.functions.keys()).chain(self.structs.keys()).map(String::as_str);
         // A function's name alone: suggesting that same name would help nobody.

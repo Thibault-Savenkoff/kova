@@ -323,6 +323,12 @@ impl Parser<'_> {
             (_, "=>") if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident => t!("habit_block_type", name = before),
             (_, "and") => t!("habit_and"),
             (_, "or") => t!("habit_or"),
+            ("<", ">") if joined => t!("habit_not_equal"),
+            ("?", _) if self.pos > 1 && !matches!(self.kind(), Kind::Newline | Kind::Eof) && self.t[self.pos - 1].kind == Kind::Sym("?") && !joined => t!("habit_ternary"),
+            (_, "let" | "var") if self.pos > 0 && matches!(self.t[self.pos - 1].kind, Kind::Keyword("if" | "while")) => t!("habit_let_condition"),
+            // `List[Int]`: type arguments go between `<` and `>`.
+            (_, "[") if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Type => t!("habit_generic_brackets", name = before),
+            (_, "catch" | "except" | "finally") => t!("habit_try"),
             (_, "elif") => t!("habit_elif"),
             (_, "do") => t!("habit_do"),
             (_, "to") if self.pos > 0 && matches!(self.t[self.pos - 1].kind, Kind::Int(_) | Kind::Ident) => t!("habit_range"),
@@ -333,6 +339,16 @@ impl Parser<'_> {
             // `print "hi"`, `wesh mon`: a call needs its parentheses.
             // Only for a function that exists: `print` or a `fn name` of this file.
             (_, _) if self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident && matches!(self.kind(), Kind::Str | Kind::Int(_) | Kind::Float(_) | Kind::Ident | Kind::Type) => {
+                let other = match before.as_str() {
+                    "switch" | "case" => Some(t!("habit_switch")),
+                    "try" | "throw" | "raise" => Some(t!("habit_try")),
+                    "new" => Some(t!("habit_new")),
+                    "print" | "println" | "puts" | "echo" | "printf" => None,
+                    _ => None,
+                };
+                if let Some(h) = other {
+                    return Some(h);
+                }
                 // `files.read "x"`: a name after a dot is a library function or a method.
                 let dotted = self.pos > 2 && self.t[self.pos - 2].kind == Kind::Sym(".") && self.t[self.pos - 3].kind == Kind::Ident;
                 let before = if dotted { format!("{}.{before}", self.text(self.t[self.pos - 3].span)) } else { before };
@@ -352,6 +368,7 @@ impl Parser<'_> {
         let named = self.pos > 0 && self.t[self.pos - 1].kind == Kind::Ident;
         let help = match (s, self.kind()) {
             ("{", Kind::Sym(":")) => Some(t!("result_arrow_help")),
+            ("=>", Kind::Sym("->")) => Some(t!("case_arrow_help")),
             ("{", _) => Some(t!("block_expected_help")),
             // `fn add(a, b)`, `struct P { x }`: a name is followed by its type.
             (":", _) if named => {
@@ -418,6 +435,11 @@ impl Parser<'_> {
                     d = d.help(t!("mode_after_colon", mode = k));
                 }
                 self.diags.push(d);
+                Err(())
+            }
+            Kind::Str if key == "what_module" => {
+                let msg = t!("name_expected", what = what, found = self.describe());
+                self.diags.push(Diag::new(t.span, msg).help(t!("habit_import")));
                 Err(())
             }
             _ => {
@@ -774,6 +796,8 @@ impl Parser<'_> {
                     let help = match word.as_str() {
                         "class" | "record" | "object" => Some(t!("habit_class")),
                         "func" | "function" | "def" | "fun" | "void" | "public" | "static" => Some(t!("habit_func")),
+                        "from" | "using" | "include" | "require" => Some(t!("habit_import")),
+                        "async" | "await" => Some(t!("habit_async")),
                         _ => None,
                     };
                     match help {
@@ -3040,7 +3064,11 @@ impl Parser<'_> {
             return Ok(self.expr(span, kind));
         }
         if !brace {
-            self.diags.push(Diag::new(ty.span, t!("type_not_value", name = ty.text)).help(t!("type_not_value_help", name = ty.text)));
+            let help = match ty.text.as_str() {
+                "True" | "False" => t!("did_you_mean", name = ty.text.to_lowercase()),
+                _ => t!("type_not_value_help", name = ty.text),
+            };
+            self.diags.push(Diag::new(ty.span, t!("type_not_value", name = ty.text)).help(help));
             return Err(());
         }
         self.advance(); // {
