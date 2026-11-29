@@ -346,7 +346,7 @@ function lessonView(id) {
       </div>
     </article>
     <section class="bench" aria-label="Editor">
-      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="button small ghost" id="reset" type="button" title="${UI.resetTip}">${resetIcon}${UI.reset}</button><button class="run" id="run" type="button">${UI.run}</button></div>
+      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="button small" id="reset" type="button" title="${UI.resetTip}">${resetIcon}${UI.reset}</button><button class="run" id="run" type="button">${UI.run}</button></div>
       <div class="editor" id="editor"></div>
       <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
     </section>
