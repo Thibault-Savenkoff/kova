@@ -740,7 +740,7 @@ lang fr {
     map_entry_part := "une valeur dans une Map se change en entier"
     map_entry_part_help := "change-la sur place, avec une valeur pour une clé absente : `dogs[\"Rex\", else Dog.new].age := 3`"
     map_entry_op := "`{target}` peut manquer : c'est une valeur optionnelle, on ne peut pas calculer avec"
-    map_entry_op_help := "lis-la d'abord : `let n: Int? := {target}`, puis `if n != none \{ {target} := n + 1 \} else \{ {target} := 1 \}`"
+    map_entry_op_help := "donne une valeur de départ à une clé absente : `{target} := {given} {sign} {value}`"
     for_two_names := "deux noms après `for` parcourent une Map (ses clés et ses valeurs) ou une List (chaque place et élément), pas `{type}`"
     for_map_one_name := "une Map se parcourt avec deux noms : sa clé et sa valeur"
     for_map_one_name_help := "`for {name}, value in …`"

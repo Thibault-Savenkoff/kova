@@ -740,7 +740,7 @@ lang en {
     map_entry_part := "a value inside a Map is changed as a whole"
     map_entry_part_help := "change it in place with a value for a missing key: `dogs[\"Rex\", else Dog.new].age := 3`"
     map_entry_op := "`{target}` may be missing: it is an optional value, it cannot be computed with"
-    map_entry_op_help := "read it first: `let n: Int? := {target}`, then `if n != none \{ {target} := n + 1 \} else \{ {target} := 1 \}`"
+    map_entry_op_help := "give a missing key a starting value: `{target} := {given} {sign} {value}`"
     for_two_names := "two names after `for` walk over a Map (its keys and values) or a List (each place and element), not over `{type}`"
     for_map_one_name := "a Map is walked over with two names: its key and its value"
     for_map_one_name_help := "`for {name}, value in …`"

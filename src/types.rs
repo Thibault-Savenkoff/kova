@@ -5085,7 +5085,12 @@ impl Checker<'_> {
                 // `counts[w] += 1`: the key may be missing, its value is an `Int?`.
                 if op.is_some() && self.map_entries.len() > mark {
                     let text = &self.src[target.span().start..target.span().end];
-                    self.diags.push(Diag::new(target.span(), t!("map_entry_op", target = text)).help(t!("map_entry_op_help", target = text)));
+                    // `counts[w] += 1` → `counts[w] := counts[w, else 0] + 1`.
+                    let sign = self.src[target.span().end..value.span.start].trim().trim_end_matches('=');
+                    let given = text.strip_suffix(']').map_or(text.to_string(), |t| format!("{t}, else 0]"));
+                    let rest = &self.src[value.span.start..value.span.end];
+                    let help = t!("map_entry_op_help", target = text, given = given, sign = sign, value = rest);
+                    self.diags.push(Diag::new(target.span(), t!("map_entry_op", target = text)).help(help));
                     self.expect(value, &ty);
                     return;
                 }
