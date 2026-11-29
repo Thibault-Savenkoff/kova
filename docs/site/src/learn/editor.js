@@ -120,7 +120,7 @@ const colors = HighlightStyle.define([
 const theme = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', fontSize: '18px', lineHeight: '1.65', overflow: 'auto' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', fontSize: '16px', lineHeight: '1.65', overflow: 'auto' },
   '.cm-content': { padding: '0.9rem 0', caretColor: 'var(--facet)' },
   '.cm-line': { padding: '0 1rem 0 0.5rem' },
   '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--ink-faint)', border: 'none', paddingLeft: '0.4rem' },
@@ -132,7 +132,7 @@ const theme = EditorView.theme({
   // The error tooltip stays under the pointer long enough to select its text.
   '.cm-tooltip-hover': { userSelect: 'text', cursor: 'text', marginTop: '-2px', paddingTop: '2px' },
   '.cm-diagnostic': { userSelect: 'text', whiteSpace: 'pre-wrap' },
-  '.cm-tooltip-autocomplete ul': { fontFamily: 'var(--mono)', fontSize: '17px' },
+  '.cm-tooltip-autocomplete ul': { fontFamily: 'var(--mono)', fontSize: '15px' },
   '.cm-tooltip-autocomplete ul li': { padding: '0.15rem 0.7rem' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--selection)', color: 'var(--ink)' },
   '.cm-matchingBracket': { backgroundColor: 'var(--selection)', outline: 'none' },

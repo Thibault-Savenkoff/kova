@@ -97,7 +97,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a { color: var(--facet); }
-code { font-family: var(--mono); font-size: 1.05em; background: var(--line-active); padding: 0.1em 0.38em; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 1em; background: var(--line-active); padding: 0.1em 0.38em; border-radius: 4px; }
 pre { margin: 0; font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--facet-2); outline-offset: 2px; border-radius: 3px; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -202,7 +202,7 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 .story h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -0.035em; margin-bottom: 1.1rem; }
 .story p { margin: 0.8rem 0; }
 .sample code { background: none; padding: 0; font-size: inherit; }
-.sample { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--facet-2); border-radius: 8px; padding: 0.8rem 1rem; margin: 1rem 0; font-size: 18px; line-height: 1.6; overflow-x: auto; }
+.sample { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--facet-2); border-radius: 8px; padding: 0.8rem 1rem; margin: 1rem 0; font-size: 16px; line-height: 1.6; overflow-x: auto; }
 .task { margin: 1.6rem 0 1rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
 .task h2 { font-size: 1rem; font-weight: 750; margin-bottom: 0.25rem; }
 .task p { margin: 0; }
@@ -248,7 +248,7 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 
 /* A phone's browser zooms the page when a field with text smaller than 16px gets focus. */
 @media (pointer: coarse) {
-  .cm-editor .cm-scroller { font-size: 18px !important; }
+  .cm-editor .cm-scroller { font-size: 16px !important; }
 }
 
 .sample-label { margin: 1rem 0 0.25rem; font-size: 0.85rem; color: var(--ink-soft); font-weight: 650; }
@@ -261,7 +261,7 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 
 /* A live answer under an example in the course. */
 .live { margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--paper) 55%, var(--panel)); min-height: 2.4rem; }
-.live pre { margin: 0; white-space: pre-wrap; font-size: 17px; }
+.live pre { margin: 0; white-space: pre-wrap; font-size: 15px; }
 
 /* Code is shown as typed: no ligatures (`!=` must not look like one symbol). */
 code, pre, kbd, samp, .cm-editor, .expressive-code { font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0; }
