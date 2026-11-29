@@ -2,7 +2,7 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, placeholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
-import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } from '@codemirror/autocomplete';
+import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, acceptCompletion } from '@codemirror/autocomplete';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentOnInput, bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { setDiagnostics } from '@codemirror/lint';
 import { tags as t, highlightTree, classHighlighter } from '@lezer/highlight';
@@ -166,6 +166,8 @@ export function makeEditor(parent, { doc, onRun, onChange, label }) {
           { key: 'Mod-/', run: toggleComment },
           ...closeBracketsKeymap,
           ...completionKeymap,
+          // Tab takes the suggestion when the list is open, and indents otherwise.
+          { key: 'Tab', run: acceptCompletion },
           indentWithTab,
           ...defaultKeymap,
           ...historyKeymap,
