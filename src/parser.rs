@@ -3036,6 +3036,13 @@ impl Parser<'_> {
                 return self.error(t.span, msg);
             }
             _ => {
+                // `let test: Int := 5` was refused: `print(test)` is the same mistake, not a new one.
+                if let Kind::Keyword(k) = t.kind {
+                    let said = t!("reserved_word", word = k);
+                    if self.diags.iter().any(|d| d.message == said) {
+                        return Err(());
+                    }
+                }
                 let msg = t!("expression_expected", found = self.describe());
                 return self.error(t.span, msg);
             }

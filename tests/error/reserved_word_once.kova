@@ -1,0 +1,5 @@
+// error: `test` is a Kova reserved word: it cannot be used as a name
+fn main {
+    let test: Int := 5
+    print(test)
+}
