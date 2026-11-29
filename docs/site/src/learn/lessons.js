@@ -631,7 +631,7 @@ export const chapters = [
           ],
         },
         task: T('Write `fn add_one(l: var List<Int>)` that adds the number 1 at the end of the list. The program prints `[5, 1]`.', 'Écris `fn add_one(l: var List<Int>)` qui ajoute le nombre 1 à la fin de la liste. Le programme affiche `[5, 1]`.'),
-        starter: 'fn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
+        starter: T('// Write add_one here, above main\n\nfn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n', '// Écris add_one ici, au-dessus de main\n\nfn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n'),
         solution: 'fn add_one(l: var List<Int>) {\n    l.add(1)\n}\n\nfn main {\n    var l: List<Int> := [5]\n    add_one(var l)\n    print(l)\n}\n',
         expect: '[5, 1]',
         checks: [[['List<Int> := [5]', 'List<Int> := [8, 9]']]],
