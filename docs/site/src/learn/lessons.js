@@ -44,12 +44,12 @@ export const chapters = [
           en: [
             'A program runs its lines from top to bottom. Each `print` writes one line.',
             'Kova also computes: `+ - * /` work as in school, and what you print can be a calculation instead of a text.',
-            { code: 'fn main {\n    print("Ada")\n    print(6 * 7)\n}' },
+            { code: 'fn main {\n    print("Ada")\n    print(8 + 5)\n}' },
           ],
           fr: [
             'Un programme exécute ses lignes de haut en bas. Chaque `print` écrit une ligne.',
             'Kova calcule aussi : `+ - * /` fonctionnent comme à l’école, et ce qu’on affiche peut être un calcul plutôt qu’un texte.',
-            { code: 'fn main {\n    print("Ada")\n    print(6 * 7)\n}' },
+            { code: 'fn main {\n    print("Ada")\n    print(8 + 5)\n}' },
           ],
         },
         task: T('Print the answer to everything: first the text `The answer`, then the result of `6 * 7`.', 'Affiche d’abord le texte `La réponse`, puis le résultat de `6 * 7`.'),
@@ -159,12 +159,12 @@ export const chapters = [
           en: [
             'A text (`String`) has **methods**: actions written after a dot. `"kova".to_upper` gives `"KOVA"`. Methods that need nothing extra are written without parentheses.',
             'You can chain them: `name.trim.to_upper` removes the spaces around, then turns the text into capitals.',
-            { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
+            { code: 'fn main {\n    let word: String := "  Kova  "\n    print(word.trim.to_lower)\n    print("{word.trim} has {word.trim.length} letters")\n}' },
           ],
           fr: [
             'Un texte (`String`) a des **méthodes** : des actions écrites après un point. `"kova".to_upper` donne `"KOVA"`. Une méthode qui n’a besoin de rien s’écrit sans parenthèses.',
             'On peut les enchaîner : `name.trim.to_upper` retire les espaces autour, puis met le texte en majuscules.',
-            { code: 'fn main {\n    let word: String := "  kova  "\n    print(word.trim.to_upper)\n    print(word.trim.length)\n}' },
+            { code: 'fn main {\n    let word: String := "  Kova  "\n    print(word.trim.to_lower)\n    print("{word.trim} has {word.trim.length} letters")\n}' },
           ],
         },
         task: T('Print `city` in capitals, then its number of characters.', 'Affiche `city` en majuscules, puis son nombre de caractères.'),
@@ -189,11 +189,11 @@ export const chapters = [
         text: {
           en: [
             '`if` runs a block only when its condition is true. Add `else if` and `else` for the other cases. Conditions use `=` to compare, `<`, `>`, `<=`, `>=`, `!=`, and `&&` (and), `||` (or), `!` (not).',
-            { code: 'fn main {\n    let temperature: Int := 23\n    if temperature > 30 {\n        print("hot")\n    } else if temperature > 15 {\n        print("mild")\n    } else {\n        print("cold")\n    }\n}' },
+            { code: 'fn main {\n    let temperature: Int := 23\n    let raining: Bool := true\n    if temperature > 30 {\n        print("hot")\n    } else {\n        print("not hot")\n    }\n    if temperature > 15 && raining {\n        print("mild and wet")\n    }\n}' },
           ],
           fr: [
             '`if` exécute un bloc seulement quand sa condition est vraie. Ajoute `else if` et `else` pour les autres cas. Les conditions comparent avec `=`, `<`, `>`, `<=`, `>=`, `!=`, et combinent avec `&&` (et), `||` (ou), `!` (non).',
-            { code: 'fn main {\n    let temperature: Int := 23\n    if temperature > 30 {\n        print("hot")\n    } else if temperature > 15 {\n        print("mild")\n    } else {\n        print("cold")\n    }\n}' },
+            { code: 'fn main {\n    let temperature: Int := 23\n    let raining: Bool := true\n    if temperature > 30 {\n        print("hot")\n    } else {\n        print("not hot")\n    }\n    if temperature > 15 && raining {\n        print("mild and wet")\n    }\n}' },
           ],
         },
         task: T('Print `adult` if `age` is 18 or more, `teen` if it is 13 or more, and `child` otherwise. With `age` at 15, the program must print `teen`.', 'Affiche `adulte` si `age` vaut 18 ou plus, `ado` à partir de 13, et `enfant` sinon. Avec `age` à 15, le programme doit afficher `ado`.'),
@@ -290,12 +290,12 @@ export const chapters = [
         text: {
           en: [
             '`for i in 1..=5` goes through the numbers 1 to 5. `..` stops before the end (`0..3` is 0, 1, 2), `..=` includes it. `step` jumps: `0..10 step 3`.',
-            { code: 'fn main {\n    var total: Int := 0\n    for i in 1..=4 {\n        total += i\n    }\n    print(total)\n}' },
+            { code: 'fn main {\n    for i in 1..=3 {\n        print(i * i)\n    }\n}' },
             '`for` also walks through a list: `for name in ["Ada", "Alan"] { … }`.',
           ],
           fr: [
             '`for i in 1..=5` parcourt les nombres de 1 à 5. `..` s’arrête avant la fin (`0..3` donne 0, 1, 2), `..=` l’inclut. `step` saute : `0..10 step 3`.',
-            { code: 'fn main {\n    var total: Int := 0\n    for i in 1..=4 {\n        total += i\n    }\n    print(total)\n}' },
+            { code: 'fn main {\n    for i in 1..=3 {\n        print(i * i)\n    }\n}' },
             '`for` parcourt aussi une liste : `for name in ["Ada", "Alan"] { … }`.',
           ],
         },
@@ -400,12 +400,12 @@ export const chapters = [
         title: T('Lists', 'Les listes'),
         text: {
           en: [
-            'A `List<Int>` holds several `Int`s in order. `[1, 2, 3]` writes one, `l[0]` reads the first element (counting starts at 0), `l.add(x)` adds one at the end, `l.length` counts.',
-            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores.sorted)\n    print(scores.length)\n}' },
+            'A `List<Int>` holds several `Int`s in order. `[1, 2, 3]` writes one, `l[0]` reads the first element (counting starts at 0), `l.add(x)` adds one at the end, `l.length` counts. `l.sorted` gives a sorted copy.',
+            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores[0])\n    print(scores.length)\n}' },
           ],
           fr: [
-            'Une `List<Int>` contient plusieurs `Int` dans l’ordre. `[1, 2, 3]` en écrit une, `l[0]` lit le premier élément (on compte à partir de 0), `l.add(x)` en ajoute un à la fin, `l.length` compte.',
-            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores.sorted)\n    print(scores.length)\n}' },
+            'Une `List<Int>` contient plusieurs `Int` dans l’ordre. `[1, 2, 3]` en écrit une, `l[0]` lit le premier élément (on compte à partir de 0), `l.add(x)` en ajoute un à la fin, `l.length` compte. `l.sorted` donne une copie triée.',
+            { code: 'fn main {\n    var scores: List<Int> := [12, 5, 18]\n    scores.add(7)\n    print(scores)\n    print(scores[0])\n    print(scores.length)\n}' },
           ],
         },
         task: T('Add the numbers 30 and 10 to `temperatures`, then print the list sorted: `[10, 14, 20, 30]`.', 'Ajoute les nombres 30 et 10 à `temperatures`, puis affiche la liste triée : `[10, 14, 20, 30]`.'),
