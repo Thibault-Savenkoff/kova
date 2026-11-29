@@ -424,11 +424,11 @@ export const chapters = [
         text: {
           en: [
             'Instead of a loop, a list can transform itself with a **block**: a little function written in braces. `l.map { x: Int => x * 2 }` doubles each element, `l.filter { x: Int => x > 2 }` keeps some, `l.fold(0) { sum: Int, x: Int => sum + x }` folds everything into one value.',
-            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x * x })\n    print(l.filter { x: Int => x % 2 = 0 })\n}' },
+            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x + 10 })\n    print(l.filter { x: Int => x > 2 })\n    print(l.fold(0) { sum: Int, x: Int => sum + x })\n}', run: true },
           ],
           fr: [
             'Plutôt qu’une boucle, une liste peut se transformer avec un **bloc** : une petite fonction écrite entre accolades. `l.map { x: Int => x * 2 }` double chaque élément, `l.filter { x: Int => x > 2 }` en garde certains, `l.fold(0) { sum: Int, x: Int => sum + x }` replie tout en une seule valeur.',
-            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x * x })\n    print(l.filter { x: Int => x % 2 = 0 })\n}' },
+            { code: 'fn main {\n    let l: List<Int> := [1, 2, 3, 4]\n    print(l.map { x: Int => x + 10 })\n    print(l.filter { x: Int => x > 2 })\n    print(l.fold(0) { sum: Int, x: Int => sum + x })\n}', run: true },
           ],
         },
         task: T('From `numbers`, keep the even ones, square them, and print the list `[4, 16, 36]`.', 'À partir de `numbers`, garde les pairs, mets-les au carré, et affiche la liste `[4, 16, 36]`.'),
