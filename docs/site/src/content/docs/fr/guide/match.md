@@ -1,5 +1,5 @@
 ---
-title: "`match` : choisir entre des valeurs"
+title: "match : choisir entre des valeurs"
 description: match sur des nombres, des textes et des intervalles, intervalles ouverts, plusieurs valeurs à la fois et un nom pour le reste.
 sidebar:
   order: 3.5

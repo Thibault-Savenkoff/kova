@@ -1,5 +1,5 @@
 ---
-title: "`match`: choosing between values"
+title: "match: choosing between values"
 description: match on numbers, texts and ranges, with open ranges, several values at once and a name for the rest.
 sidebar:
   order: 3.5
