@@ -6,7 +6,7 @@ export function makeRunner(wasm) {
   let counter = 0;
   const start = () => (worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
 
-  return function run(source, { french = false, run: execute = true } = {}) {
+  const once = (source, { french = false, run: execute = true } = {}) => {
     worker ??= start();
     const id = ++counter;
     return new Promise((resolve) => {
@@ -27,5 +27,13 @@ export function makeRunner(wasm) {
       };
       worker.postMessage({ id, wasm, source, french, run: execute });
     });
+  };
+
+  // One at a time: the worker answers one question, so two examples on a page must wait their turn.
+  let queue = Promise.resolve();
+  return (source, options) => {
+    const answer = queue.then(() => once(source, options));
+    queue = answer.catch(() => {});
+    return answer;
   };
 }
