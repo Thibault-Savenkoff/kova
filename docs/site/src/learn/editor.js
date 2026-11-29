@@ -125,6 +125,7 @@ const theme = EditorView.theme({
   '.cm-line': { padding: '0 1rem 0 0.5rem' },
   '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--ink-faint)', border: 'none', paddingLeft: '0.4rem' },
   '.cm-activeLine': { backgroundColor: 'var(--line-active)' },
+  '&.has-selection .cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink)' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--selection) !important' },
   '.cm-cursor': { borderLeftColor: 'var(--facet)', borderLeftWidth: '2px' },
@@ -170,6 +171,8 @@ export function makeEditor(parent, { doc, onRun, onChange, label }) {
           ...historyKeymap,
         ]),
         EditorView.updateListener.of((u) => u.docChanged && onChange?.(u.state.doc.toString())),
+        // The drawn selection sits behind the active line's background: with a selection, drop that background.
+        EditorView.updateListener.of((u) => u.view.dom.classList.toggle('has-selection', !u.state.selection.main.empty)),
       ],
     }),
   });
