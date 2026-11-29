@@ -530,7 +530,7 @@ export const chapters = [
           en: [
             'Some answers may not exist: `"abc".to_int` has no number to give. Kova writes this `Int?` (“an `Int`, or nothing”), and the compiler makes you handle the empty case, so a missing value never crashes the program.',
             { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
-            '`match` tells the two cases apart: `none` when there is nothing, or a name for the value when there is one.',
+            '`match` tells the two cases apart: `none` when there is nothing, or a name for the value when there is one. With `to_int`, that is the question “is this text a number?”: `none` means no, and the name holds the number when the answer is yes.',
             { code: 'fn main {\n    let l: List<Int> := [8, 5]\n    match l.first {\n        none => print("empty list")\n        n => print("first is {n}")\n    }\n}', run: true },
                         'A `match` is a statement like any other: inside a `for`, the loop runs it once per element, so every element is handled on its own.',
             { code: 'fn main {\n    let rows: List<List<Int>> := [[8, 3], [], [5]]\n    for row in rows {\n        match row.first {\n            none => print("empty row")\n            n => print("starts with {n}")\n        }\n    }\n}', run: true },
@@ -539,7 +539,7 @@ export const chapters = [
           fr: [
             'Certaines réponses peuvent ne pas exister : `"abc".to_int` n’a pas de nombre à donner. Kova l’écrit `Int?` (« un `Int`, ou rien »), et le compilateur t’oblige à traiter le cas vide : une valeur absente ne fait jamais planter le programme.',
             { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
-            '`match` distingue les deux cas : `none` quand il n’y a rien, ou un nom pour la valeur quand il y en a une.',
+            '`match` distingue les deux cas : `none` quand il n’y a rien, ou un nom pour la valeur quand il y en a une. Avec `to_int`, c’est la question « ce texte est-il un nombre ? » : `none` veut dire non, et le nom contient le nombre quand la réponse est oui.',
             { code: 'fn main {\n    let l: List<Int> := [8, 5]\n    match l.first {\n        none => print("empty list")\n        n => print("first is {n}")\n    }\n}', run: true },
                         'Un `match` est une instruction comme les autres : dans un `for`, la boucle l’exécute une fois par élément, et chaque élément est traité à part.',
             { code: 'fn main {\n    let rows: List<List<Int>> := [[8, 3], [], [5]]\n    for row in rows {\n        match row.first {\n            none => print("empty row")\n            n => print("starts with {n}")\n        }\n    }\n}', run: true },
