@@ -529,12 +529,14 @@ export const chapters = [
         text: {
           en: [
             'Some answers may not exist: `"abc".to_int` has no number to give. Kova writes this `Int?` (“an `Int`, or nothing”), and the compiler makes you handle the empty case, so a missing value never crashes the program.',
-            { code: 'fn main {\n    match "x".to_int {\n        none => print("not a number")\n        n => print(n * 2)\n    }\n}' },
+            { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
+            '`match` tells the two cases apart: `none` when there is nothing, or a name for the value when there is one.',
             '`if n := "8".to_int { … }` is the short form: the block runs only when there is a value, named `n`.',
           ],
           fr: [
             'Certaines réponses peuvent ne pas exister : `"abc".to_int` n’a pas de nombre à donner. Kova l’écrit `Int?` (« un `Int`, ou rien »), et le compilateur t’oblige à traiter le cas vide : une valeur absente ne fait jamais planter le programme.',
-            { code: 'fn main {\n    match "x".to_int {\n        none => print("not a number")\n        n => print(n * 2)\n    }\n}' },
+            { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
+            '`match` distingue les deux cas : `none` quand il n’y a rien, ou un nom pour la valeur quand il y en a une.',
             '`if n := "8".to_int { … }` est la forme courte : le bloc ne s’exécute que s’il y a une valeur, nommée `n`.',
           ],
         },
