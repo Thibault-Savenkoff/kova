@@ -1,0 +1,6 @@
+// error: this expression does nothing
+// error: help: `temperatures.sorted` gives a new value and changes nothing by itself: keep it with `let name: List<Int> := temperatures.sorted`, or use it right away
+fn main {
+    let temperatures: List<Int> := [3, 1, 2]
+    temperatures.sorted
+}

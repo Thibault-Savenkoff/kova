@@ -339,6 +339,7 @@ lang en {
     returns_nothing_help := "add `-> Type` after the parameters to return a value"
     outside_loop := "`{word}` outside of a loop"
     does_nothing := "this expression does nothing"
+    does_nothing_value := "`{code}` gives a new value and changes nothing by itself: keep it with `let name: {ty} := {code}`, or use it right away"
     else_must_leave := "this block after `else` must end by leaving"
     else_must_leave_help := "end it with `return`, `break`, `continue` or `system.exit(1)`; to give a value instead, write it without braces: `x else 0`"
     eq_vs_assign := "`=` compares; to give a value, write `:=`"

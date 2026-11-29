@@ -5277,6 +5277,10 @@ impl Checker<'_> {
                     let mut d = Diag::new(e.span, t!("does_nothing"));
                     if let ExprKind::Binary(BinOp::Eq, ..) = e.kind {
                         d = d.help(t!("eq_vs_assign"));
+                    } else if let ExprKind::Method { .. } = called.kind {
+                        // `l.sorted` alone: it gives a new value and leaves `l` as it is.
+                        let code = &self.src[called.span.start..called.span.end];
+                        d = d.help(t!("does_nothing_value", code = code, ty = self.types[called.id].text()));
                     }
                     self.diags.push(d);
                 }
