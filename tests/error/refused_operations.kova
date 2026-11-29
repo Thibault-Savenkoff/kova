@@ -3,6 +3,6 @@ fn main {
     print('a' + 'b')
     print(true < false)
 }
-// error: `-` applies to `Int`, `Float` or `BigInt`, not to `Bool`
-// error: `+` applies to `Int`, `Float`, `String` or `BigInt`, not to `Char`
+// error: operator `-` applies to `Int`, `Float` or `BigInt`, not to `Bool`
+// error: operator `+` applies to `Int`, `Float`, `String` or `BigInt`, not to `Char`
 // error: `<` cannot order `Bool` values

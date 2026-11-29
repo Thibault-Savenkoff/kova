@@ -40,7 +40,7 @@ fn main {
 ```
 
 ```txt
-error: `+` applies to `Int`, `Float`, `String` or `BigInt`, not to `Int?`
+error: operator `+` applies to `Int`, `Float`, `String` or `BigInt`, not to `Int?`
  --> main.kova:3:11
   |
 3 |     print(a + 1)

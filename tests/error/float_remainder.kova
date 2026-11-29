@@ -1,4 +1,4 @@
 fn main {
     print(5.0 % 2.0)
 }
-// error: `%` applies to `Int` or `BigInt`, not to `Float`
+// error: operator `%` applies to `Int` or `BigInt`, not to `Float`

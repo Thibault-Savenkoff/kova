@@ -40,7 +40,7 @@ fn main {
 ```
 
 ```txt
-erreur: `+` s'applique à `Int`, `Float`, `String` ou `BigInt`, pas à `Int?`
+erreur: l'opérateur `+` s'applique à `Int`, `Float`, `String` ou `BigInt`, pas à `Int?`
  --> main.kova:3:11
   |
 3 |     print(a + 1)

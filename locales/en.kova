@@ -320,7 +320,7 @@ lang en {
     no_big_conversion := "Kova never converts a variable by itself: use `.to_bigint`, or `.to_int` (an `Int?`: `none` if too big)"
     big_literal_help := "this number is too big for an `Int` (at most 9223372036854775807): write `BigInt` as its type"
     no_conversion := "Kova never converts a variable by itself: use `.to_float` or `.to_int`"
-    applies_to := "{what} applies to {allowed}, not to `{given}`"
+    applies_to := "operator {what} applies to {allowed}, not to `{given}`"
     two_values := "`{target}` receives two values in the same assignment"
     variable_unknown := "unknown variable `{name}`"
     declared_with_let := "`{name}` is declared with let"
