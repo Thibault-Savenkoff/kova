@@ -530,13 +530,13 @@ export const chapters = [
           en: [
             'Some answers may not exist: `"abc".to_int` has no number to give. Kova writes this `Int?` (“an `Int`, or nothing”), and the compiler makes you handle the empty case, so a missing value never crashes the program.',
             { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
-            '`match` tells the two cases apart: `none` when there is nothing, or a name for the value when there is one. With `to_int`, that is the question “is this text a number?”: `none` means no, and the name holds the number when the answer is yes.',
+            '`match` tells the two cases apart: `none` when there is nothing, or a name for the value when there is one. With `to_int`, that is the question “is this text a number?”: `none` means no, and the name holds the number when the answer is yes. Use that name inside the case: the original text stays a text, only the name is the number.',
             { code: 'fn main {\n    let l: List<Int> := [8, 5]\n    match l.first {\n        none => print("empty list")\n        n => print("first is {n}")\n    }\n}', run: true },
           ],
           fr: [
             'Certaines réponses peuvent ne pas exister : `"abc".to_int` n’a pas de nombre à donner. Kova l’écrit `Int?` (« un `Int`, ou rien »), et le compilateur t’oblige à traiter le cas vide : une valeur absente ne fait jamais planter le programme.',
             { code: 'fn main {\n    let a: Int? := "12".to_int\n    let b: Int? := "x".to_int\n    print(a)\n    print(b)\n}', run: true },
-            '`match` distingue les deux cas : `none` quand il n’y a rien, ou un nom pour la valeur quand il y en a une. Avec `to_int`, c’est la question « ce texte est-il un nombre ? » : `none` veut dire non, et le nom contient le nombre quand la réponse est oui.',
+            '`match` distingue les deux cas : `none` quand il n’y a rien, ou un nom pour la valeur quand il y en a une. Avec `to_int`, c’est la question « ce texte est-il un nombre ? » : `none` veut dire non, et le nom contient le nombre quand la réponse est oui. Utilise ce nom dans le cas : le texte d’origine reste un texte, seul le nom est le nombre.',
             { code: 'fn main {\n    let l: List<Int> := [8, 5]\n    match l.first {\n        none => print("empty list")\n        n => print("first is {n}")\n    }\n}', run: true },
           ],
         },
@@ -547,7 +547,7 @@ export const chapters = [
         checks: [[['"42"', '"7"']], [['"kova"', '"9"']]],
         hints: [
           T('`a` is a text: it is `a.to_int` that may be missing, so the `match` goes on `a.to_int`, not on `a`. Then do the same for `b`.', '`a` est un texte : c’est `a.to_int` qui peut manquer, donc le `match` se fait sur `a.to_int`, pas sur `a`. Puis fais pareil pour `b`.'),
-          T('Two cases: `none` when the text is not a number, and a name for the number otherwise.', 'Deux cas : `none` quand le texte n’est pas un nombre, et un nom pour le nombre sinon.'),
+          T('Two cases: `none` when the text is not a number, and a name for the number otherwise. Write `n =>` (not `_ =>`, which throws the number away) and double `n`, not `a`.', 'Deux cas : `none` quand le texte n’est pas un nombre, et un nom pour le nombre sinon. Écris `n =>` (pas `_ =>`, qui jette le nombre) et double `n`, pas `a`.'),
         ],
       },
       {
