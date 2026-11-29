@@ -13,6 +13,8 @@ const run = makeRunner(root.dataset.wasm);
 
 // ---------------------------------------------------------------- text
 
+// Arrows drawn as SVG (a text arrow sits off-centre in most fonts); they take the button's colour.
+const arrow = (dir) => `<svg class="arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${dir === 'left' ? 'M13 8H3m5-5L3 8l5 5' : 'M3 8h10M8 3l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const UI = {
   en: {
     docs: 'Documentation',
@@ -307,8 +309,8 @@ function courseView(id) {
       ${body}
     </article>
     <nav class="pager">
-      ${prev ? `<a class="button" href="#/${prev.id}">← ${UI.prev}</a>` : '<span></span>'}
-      <a class="button primary" href="#/${id}/exo">${UI.toExercise} →</a>
+      ${prev ? `<a class="button" href="#/${prev.id}">${arrow('left')}${UI.prev}</a>` : '<span></span>'}
+      <a class="button primary" href="#/${id}/exo">${UI.toExercise}${arrow('right')}</a>
     </nav>
   </main>`;
   // An example marked `run` shows what the real compiler answers, in the reader's language.
@@ -329,7 +331,7 @@ function lessonView(id) {
     <article class="story">
       <p class="where">${UI.chapter} ${chapters.indexOf(chapter) + 1} · ${pick(chapter.title)}</p>
       <h1>${pick(lesson.title)}</h1>
-      <p><a class="button small" href="#/${id}">← ${UI.backToCourse}</a></p>
+      <p><a class="button small" href="#/${id}">${arrow('left')}${UI.backToCourse}</a></p>
       <div class="task"><h2>${UI.task}</h2><p>${inline(pick(lesson.task))}</p></div>
       <div class="helps">
         <div id="hints"></div>
@@ -348,7 +350,7 @@ function lessonView(id) {
     </section>
     <nav class="pager">
       <span></span>
-      ${next ? `<a class="button ${saved.done[id] ? 'primary' : ''}" id="next" href="#/${next.id}">${UI.next} →</a>` : `<a class="button ${saved.done[id] ? 'primary' : ''}" href="#/">${UI.finish}</a>`}
+      ${next ? `<a class="button ${saved.done[id] ? 'primary' : ''}" id="next" href="#/${next.id}">${UI.next}${arrow('right')}</a>` : `<a class="button ${saved.done[id] ? 'primary' : ''}" href="#/">${UI.finish}</a>`}
     </nav>
   </main>`;
 
