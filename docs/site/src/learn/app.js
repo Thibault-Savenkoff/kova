@@ -66,6 +66,7 @@ const UI = {
     install: 'Install Kova',
     guide: 'Read the language guide',
     shortcut: 'Ctrl+Enter runs the program',
+    review: 'Review the course',
     reached: 'You reached the end of the course.',
     reachedText: 'You can read errors, store and compare values, repeat, write functions, use lists and maps, and describe your own types. The language guide goes further: ownership, concurrency, files, the web, windows.',
     lessonsDone: 'lessons done',
@@ -121,6 +122,7 @@ const UI = {
     install: 'Installer Kova',
     guide: 'Lire le guide du langage',
     shortcut: 'Ctrl+Entrée exécute le programme',
+    review: 'Revoir le cours',
     reached: 'Tu es arrivé au bout du cours.',
     reachedText: 'Tu sais lire les erreurs, ranger et comparer des valeurs, répéter, écrire des fonctions, utiliser listes et maps, et décrire tes propres types. Le guide du langage va plus loin : possession, concurrence, fichiers, web, fenêtres.',
     lessonsDone: 'leçons faites',
@@ -191,7 +193,8 @@ function output(r, expect) {
 function home() {
   const n = doneCount();
   const nextLesson = flat.find((l) => !saved.done[l.id]) ?? flat[0];
-  const label = n > 0 && n < flat.length ? UI.resume : UI.start;
+  const finished = n === flat.length;
+  const label = finished ? UI.review : n > 0 ? UI.resume : UI.start;
   root.innerHTML = `${header('course')}
   <main class="home">
     <section class="hero">
@@ -210,6 +213,11 @@ function home() {
         <div class="result" id="result" aria-live="polite"><p class="empty">${UI.heroNote}</p></div>
       </div>
     </section>
+    ${finished ? `<section class="after finished">
+      <h2>${UI.reached}</h2>
+      <p>${UI.reachedText}</p>
+      <div class="cta"><a class="button primary" href="${base}${lang === 'fr' ? '/fr' : ''}/start/install/">${UI.install}</a><a class="button" href="${base}${lang === 'fr' ? '/fr' : ''}/guide/values/">${UI.guide}</a></div>
+    </section>` : ''}
     <section class="trail" aria-labelledby="trail-title">
       <h2 id="trail-title">${UI.trail}</h2>
       <p class="trail-lead">${UI.trailLead}</p>
@@ -231,11 +239,11 @@ function home() {
           .join('')}
       </ol>
     </section>
-    <section class="after">
+    ${finished ? '' : `<section class="after">
       <h2>${UI.afterTitle}</h2>
       <p>${UI.afterText}</p>
       <div class="cta"><a class="button primary" href="${base}${lang === 'fr' ? '/fr' : ''}/start/install/">${UI.install}</a><a class="button" href="${base}${lang === 'fr' ? '/fr' : ''}/guide/values/">${UI.guide}</a></div>
-    </section>
+    </section>`}
   </main>`;
   const demo = 'fn main {\n    let name: String := "Kova"\n    for i in 1..=3 {\n        print("Hello from {name}, take {i}")\n    }\n}\n';
   workbench({ code: demo, label: 'main.kova' }).go();
