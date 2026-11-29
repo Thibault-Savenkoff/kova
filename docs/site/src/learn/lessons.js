@@ -354,7 +354,7 @@ export const chapters = [
           ],
         },
         task: T('Write `fn is_even(n: Int) -> Bool` that tells whether `n` is even. The program prints `true` then `false`.', 'Écris `fn is_even(n: Int) -> Bool` qui dit si `n` est pair. Le programme affiche `true` puis `false`.'),
-        starter: 'fn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
+        starter: T('// Write is_even here, above main\n\nfn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n', '// Écris is_even ici, au-dessus de main\n\nfn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n'),
         solution: 'fn is_even(n: Int) -> Bool {\n    return n % 2 = 0\n}\n\nfn main {\n    print(is_even(10))\n    print(is_even(7))\n}\n',
         expect: 'true\nfalse',
         checks: [[['is_even(10)', 'is_even(3)']]],
