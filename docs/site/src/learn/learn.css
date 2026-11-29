@@ -266,3 +266,5 @@ h1, h2, h3, h4 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
 /* Code is shown as typed: no ligatures (`!=` must not look like one symbol). */
 code, pre, kbd, samp, .cm-editor, .expressive-code { font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0; }
 .button .arrow { flex: none; }
+.bench-head .ghost { font-family: var(--sans); }
+.bench-head .ghost + .run { margin-left: 0; }

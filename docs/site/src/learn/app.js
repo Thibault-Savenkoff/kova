@@ -15,6 +15,7 @@ const run = makeRunner(root.dataset.wasm);
 
 // Arrows drawn as SVG (a text arrow sits off-centre in most fonts); they take the button's colour.
 const arrow = (dir) => `<svg class="arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${dir === 'left' ? 'M13 8H3m5-5L3 8l5 5' : 'M3 8h10M8 3l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const resetIcon = '<svg class="arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const UI = {
   en: {
     docs: 'Documentation',
@@ -23,6 +24,7 @@ const UI = {
     run: 'Run',
     running: 'Running…',
     reset: 'Start again',
+    resetTip: 'Put the starting code back (Ctrl+Z brings yours back)',
     hint: 'Hint',
     solution: 'Show the solution',
     useSolution: 'Put it in the editor',
@@ -77,6 +79,7 @@ const UI = {
     run: 'Exécuter',
     running: 'Exécution…',
     reset: 'Recommencer',
+    resetTip: 'Remet le code de départ (Ctrl+Z ramène le tien)',
     hint: 'Indice',
     solution: 'Voir la solution',
     useSolution: 'La mettre dans l’éditeur',
@@ -338,13 +341,12 @@ function lessonView(id) {
         <div class="help-actions">
           <button class="button small" id="hint" type="button"></button>
           <button class="button small" id="solution" type="button" hidden>${UI.solution}</button>
-          <button class="button small ghost" id="reset" type="button">${UI.reset}</button>
         </div>
         <div id="solution-box"></div>
       </div>
     </article>
     <section class="bench" aria-label="Editor">
-      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="run" id="run" type="button">${UI.run}</button></div>
+      <div class="bench-head"><span>main.kova</span><span class="hint-keys">${UI.shortcut}</span><button class="button small ghost" id="reset" type="button" title="${UI.resetTip}">${resetIcon}${UI.reset}</button><button class="run" id="run" type="button">${UI.run}</button></div>
       <div class="editor" id="editor"></div>
       <div class="result" id="result" aria-live="polite"><p class="empty">${UI.outputEmpty}</p></div>
     </section>
