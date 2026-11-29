@@ -132,7 +132,7 @@ const theme = EditorView.theme({
   // The error tooltip stays under the pointer long enough to select its text.
   '.cm-tooltip-hover': { userSelect: 'text', cursor: 'text', marginTop: '-2px', paddingTop: '2px' },
   '.cm-diagnostic': { userSelect: 'text', whiteSpace: 'pre-wrap' },
-  '.cm-tooltip-autocomplete ul': { fontFamily: 'var(--mono)', fontSize: '0.88rem' },
+  '.cm-tooltip-autocomplete ul': { fontFamily: 'var(--mono)', fontSize: '17px' },
   '.cm-tooltip-autocomplete ul li': { padding: '0.15rem 0.7rem' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--selection)', color: 'var(--ink)' },
   '.cm-matchingBracket': { backgroundColor: 'var(--selection)', outline: 'none' },
