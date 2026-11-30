@@ -7,10 +7,16 @@ on:
         default: tests/ok/float_powers.kova
 jobs:
   probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [03cac7d, fa935ab, 7d64a7c, a248e9b, c54574f, 40433ad, 51faa80]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
@@ -21,8 +27,8 @@ jobs:
           KOVA_LEAKS: 1
         run: |
           set +e
+          echo "REF ${{ matrix.ref }}"
           P=${{ inputs.program }}
           echo "== run"; timeout 60 target/debug/kova run $P | tail -3; echo "code ${PIPESTATUS[0]}"
           echo "== build"; timeout 60 target/debug/kova build $P -o probe.exe; echo "code $?"
           echo "== exe"; timeout 60 ./probe.exe | tail -3; echo "code ${PIPESTATUS[0]}"
-          echo "== exe, no leaks"; KOVA_LEAKS= timeout 60 ./probe.exe | tail -3; echo "code ${PIPESTATUS[0]}"
