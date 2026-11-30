@@ -1600,7 +1600,6 @@ impl Generator<'_, '_> {
                     self.take(d);
                 }
             }
-            Op::Step => plain(self, 0x7c, false),
             Op::BitOr => plain(self, 0x84, false),
             Op::BitXor => plain(self, 0x85, false),
             Op::BitAnd => plain(self, 0x83, false),

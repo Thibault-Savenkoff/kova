@@ -791,8 +791,6 @@ pub enum Conversion {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Op {
-    /// `a + b` that the compiler knows cannot overflow (a loop counter below its bound): no check.
-    Step,
     Plus,
     Minus,
     Times,
@@ -3383,8 +3381,7 @@ impl<'a> Translator<'a> {
                     self.go(End::Jump(increment), increment);
                 }
                 let by = self.constant(*step);
-                // `i` has just been tested against the bound, so one more (or less) cannot overflow.
-                self.emit(Inst::Binary(i, if step.abs() == 1 { Op::Step } else { Op::Plus }, i, by, loc));
+                self.emit(Inst::Binary(i, Op::Plus, i, by, loc));
                 self.go(End::Jump(head), exit);
             }
             Stmt::Each { name, list, body, .. } if matches!(self.ty(list), Type::Held(..)) => self.each_received(name, list, body),
@@ -3452,7 +3449,7 @@ impl<'a> Translator<'a> {
                 }
                 self.loops.pop();
                 let one = self.constant(1);
-                self.emit(Inst::Binary(i, Op::Step, i, one, NOWHERE));
+                self.emit(Inst::Binary(i, Op::Plus, i, one, NOWHERE));
                 self.go(End::Jump(head), exit);
             }
             Stmt::Match(m) => self.match_(m, None),
