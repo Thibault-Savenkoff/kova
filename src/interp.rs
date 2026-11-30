@@ -1699,7 +1699,7 @@ fn compute_float(op: Op, a: f64, b: f64) -> Result<i64, Fault> {
         Op::Le => (a <= b) as i64,
         Op::Gt => (a > b) as i64,
         Op::Ge => (a >= b) as i64,
-        Op::Rem | Op::BitOr | Op::BitXor | Op::BitAnd | Op::ShiftLeft | Op::ShiftRight => unreachable!("refused on Floats by the type checker"),
+        Op::Step | Op::Rem | Op::BitOr | Op::BitXor | Op::BitAnd | Op::ShiftLeft | Op::ShiftRight => unreachable!("refused on Floats by the type checker"),
     })
 }
 
@@ -1707,6 +1707,7 @@ fn compute_float(op: Op, a: f64, b: f64) -> Result<i64, Fault> {
 fn compute(op: Op, a: i64, b: i64) -> Result<i64, Fault> {
     let overflow = Fault::Overflow;
     Ok(match op {
+        Op::Step => a.wrapping_add(b),
         Op::Plus => a.checked_add(b).ok_or(overflow)?,
         Op::Minus => a.checked_sub(b).ok_or(overflow)?,
         Op::Times => a.checked_mul(b).ok_or(overflow)?,

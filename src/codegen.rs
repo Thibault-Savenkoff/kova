@@ -1376,7 +1376,7 @@ impl Generator<'_> {
             Op::Le => compare(self, FloatCC::LessThanOrEqual),
             Op::Gt => compare(self, FloatCC::GreaterThan),
             Op::Ge => compare(self, FloatCC::GreaterThanOrEqual),
-            Op::Rem | Op::BitOr | Op::BitXor | Op::BitAnd | Op::ShiftLeft | Op::ShiftRight => unreachable!("refused on Floats by the type checker"),
+            Op::Step | Op::Rem | Op::BitOr | Op::BitXor | Op::BitAnd | Op::ShiftLeft | Op::ShiftRight => unreachable!("refused on Floats by the type checker"),
         }
     }
 
@@ -1387,6 +1387,7 @@ impl Generator<'_> {
             g.b.ins().uextend(I64, c)
         };
         match op {
+            Op::Step => self.b.ins().iadd(a, b),
             Op::Plus | Op::Minus | Op::Times => {
                 let ins = self.b.ins();
                 let (v, overflow) = match op {
