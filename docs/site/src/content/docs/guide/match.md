@@ -40,7 +40,7 @@ big
 stopping
 ```
 
-A `match` must cover every value: without `_`, a `match` on an `Int` is refused, and two cases
+A `match` must cover every value: without `_` (or ranges that hold every `Int`, see below), a `match` on an `Int` is refused, and two cases
 that overlap (`1..=9` and `5`) are refused too, since the second one could never be reached.
 `match` really shines with [enums](/guide/enums-and-match/), where the compiler knows every case.
 
@@ -67,6 +67,31 @@ fn main {
 A
 B
 C
+```
+
+When the ranges together hold every `Int`, no `_` is needed: the compiler adds them up. If a gap
+is left, the error names the first values missing (`no case holds 70 to 89`).
+
+```kova
+fn sign(n: Int) -> String {
+    return match n {
+        ..=-1 => "negative"
+        0 => "zero"
+        1.. => "positive"
+    }
+}
+
+fn main {
+    print(sign(-4))
+    print(sign(0))
+    print(sign(9))
+}
+```
+
+```text
+negative
+zero
+positive
 ```
 
 The last case may be a new name instead of `_`: it takes every other value and names it.

@@ -2266,6 +2266,20 @@ pub fn type_of(t: &TypeAst, structs: &Structs) -> Type {
 }
 
 /// `5`, `-1`, `'a'` (its code) in a case of a `match` on values; `None` if not written out.
+/// The first run of `Int` values that no case holds (`None` if the cases hold them all).
+fn first_gap(held: &[(i128, i128, Span)]) -> Option<(i128, i128)> {
+    let mut sorted: Vec<_> = held.iter().map(|&(a, b, _)| (a, b)).collect();
+    sorted.sort();
+    let mut next = i64::MIN as i128;
+    for (a, b) in sorted {
+        if a > next {
+            return Some((next, a - 1));
+        }
+        next = next.max(b + 1);
+    }
+    (next <= i64::MAX as i128).then_some((next, i64::MAX as i128))
+}
+
 fn number_written(e: &Expr) -> Option<i128> {
     match &e.kind {
         ExprKind::Int(n) => Some(*n as i128),
@@ -6578,8 +6592,17 @@ impl Checker<'_> {
             }
             self.scopes.pop();
         }
+        // Ranges that together hold every `Int` need no `_`; else the first value left out is named.
         if any.is_none() {
-            self.diags.push(Diag::new(m.subject.span, t!("match_needs_any", type = t.text())).help(t!("match_needs_any_help")));
+            let gap = if *t == Type::Int && !held.is_empty() { first_gap(&held) } else { None };
+            if *t != Type::Int || held.is_empty() || gap.is_some() {
+                let help = match gap {
+                    Some((a, b)) if a == b => t!("match_gap_one", value = a),
+                    Some((a, b)) => t!("match_gap", from = a, to = b),
+                    None => t!("match_needs_any_help"),
+                };
+                self.diags.push(Diag::new(m.subject.span, t!("match_needs_any", type = t.text())).help(help));
+            }
         }
         result.unwrap_or(Type::Error)
     }

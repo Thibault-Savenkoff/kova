@@ -526,6 +526,8 @@ lang en {
     case_tuple_help := "end with a case taking every value: `_ =>`, or a tuple of names like `(a, b) =>`"
     match_needs_any := "a `match` on `{type}` must end with `_ => …`: no list of cases holds every value"
     match_needs_any_help := "add `_ => …` for all the other values"
+    match_gap_one := "no case holds {value}: add it, or end with `_ => …`"
+    match_gap := "no case holds {from} to {to}: add it, or end with `_ => …`"
     match_frozen := "`{name}` is being matched: it cannot change or be moved inside its `match`"
     matched_immutable := "`{name}` is a field of the value matched: it cannot change"
     matched_immutable_help := "to change the value through `{name}`, write `match var` before a variable: `match var shape \{ … \}`"

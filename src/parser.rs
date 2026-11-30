@@ -2408,15 +2408,16 @@ impl Parser<'_> {
     }
 
     /// One value of a case: `5`, `1..=5`, and the open ranges `90..` (90 and up) and `..=79` (79 and
-    /// down), written with the largest number there is (ponytail: `..=79` misses the very smallest Int).
+    /// down), written with the largest and the smallest `Int`.
     fn case_value(&mut self) -> R<Expr> {
         let range = LEVELS.iter().position(|(ops, _)| ops[0].0 == "..").unwrap();
         let end = |p: &mut Self, at: Span| p.expr(at, ExprKind::Int(i64::MAX as u64));
+        let floor = |p: &mut Self, at: Span| p.expr(at, ExprKind::Int(i64::MAX as u64 + 1));
         if self.is_sym("..") || self.is_sym("..=") {
             let op = if self.is_sym("..") { BinOp::Range } else { BinOp::RangeInclusive };
             let at = self.advance().span;
             let high = self.level(range + 1)?;
-            let big = end(self, at);
+            let big = floor(self, at);
             let low = self.expr(at, ExprKind::Unary(UnOp::Neg, Box::new(big)));
             let span = at.to(high.span);
             return Ok(self.expr(span, ExprKind::Binary(op, Box::new(low), Box::new(high))));

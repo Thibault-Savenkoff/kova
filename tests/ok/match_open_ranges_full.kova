@@ -1,0 +1,30 @@
+fn mention(n: Int) -> String {
+    return match n {
+        90.. => "excellent"
+        70..=89 => "good"
+        ..=69 => "low"
+    }
+}
+
+fn sign(n: Int) -> String {
+    return match n {
+        ..=-1 => "negative"
+        0 => "zero"
+        1.. => "positive"
+    }
+}
+
+fn main {
+    print(mention(95))
+    print(mention(70))
+    print(mention(-9223372036854775807 - 1))
+    print(sign(-5))
+    print(sign(0))
+    print(sign(9223372036854775807))
+}
+// expect: excellent
+// expect: good
+// expect: low
+// expect: negative
+// expect: zero
+// expect: positive

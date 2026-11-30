@@ -41,7 +41,7 @@ big
 stopping
 ```
 
-Un `match` doit couvrir toutes les valeurs : sans `_`, un `match` sur un `Int` est refusé, et deux
+Un `match` doit couvrir toutes les valeurs : sans `_` (ou des intervalles qui contiennent tous les `Int`, voir plus bas), un `match` sur un `Int` est refusé, et deux
 cas qui se recouvrent (`1..=9` et `5`) aussi, puisque le second ne pourrait jamais être atteint.
 `match` brille vraiment avec les [enums](/fr/guide/enums-and-match/), dont le compilateur connaît
 chaque cas.
@@ -70,6 +70,32 @@ fn main {
 A
 B
 C
+```
+
+Quand les intervalles contiennent ensemble tous les `Int`, `_` n'est plus nécessaire : le
+compilateur les additionne. S'il reste un trou, l'erreur nomme les premières valeurs oubliées
+(`aucun cas ne contient 70 à 89`).
+
+```kova
+fn sign(n: Int) -> String {
+    return match n {
+        ..=-1 => "négatif"
+        0 => "zéro"
+        1.. => "positif"
+    }
+}
+
+fn main {
+    print(sign(-4))
+    print(sign(0))
+    print(sign(9))
+}
+```
+
+```text
+négatif
+zéro
+positif
 ```
 
 Le dernier cas peut être un nouveau nom au lieu de `_` : il prend toutes les autres valeurs et les
