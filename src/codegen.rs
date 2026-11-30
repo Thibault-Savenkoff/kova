@@ -656,7 +656,7 @@ fn make_object(p: &Program, files: &[String], lang: Option<usize>, triple: targe
         let lists = rt.lists.map(|id| module.declare_func_in_func(id, b.func));
         let math = module.declare_func_in_func(rt.math, b.func);
         let callbacks = trampolines.iter().map(|(&g, (id, ..))| (g, module.declare_func_in_func(*id, b.func))).collect();
-        Generator { b, vars: vec![], types: f.locals.clone(), call_conv, rt_fault, fail, strings, lists, math, externs: &p.externs, system, abi, c_structs: &p.c_structs, callbacks, deferred: None }.function(f, &refs, rt_print, config);
+        Generator { b, vars: vec![], types: f.locals.clone(), call_conv, rt_fault, fail, strings, lists, math, externs: &p.externs, system, abi, c_structs: &p.c_structs, callbacks, deferred: None, unread: vec![] }.function(f, &refs, rt_print, config);
         module.define_function(ids[i], &mut ctx)?;
         module.clear_context(&mut ctx);
     }
@@ -761,6 +761,9 @@ struct Generator<'a> {
     /// While the two sides of an `if` are both computed (`converted`): the errors they would stop
     /// the program with, kept to be raised only if their side is the one taken.
     deferred: Option<Vec<(Value, Fault, Loc)>>,
+    /// Locals that appear once in the function: the one instruction writing them (a List read nobody
+    /// uses, as `flags[j] := false` makes) is not generated.
+    unread: Vec<bool>,
 }
 
 /// The local an instruction writes, if it is one of those an `if` may have computed
@@ -890,6 +893,19 @@ impl Generator<'_> {
             b.def_var(self.vars[i], zero);
         }
         b.ins().jump(blocks[0], &[]);
+
+        let mut seen = vec![0usize; f.locals.len()];
+        for block in &f.blocks {
+            for inst in &block.insts {
+                crate::inline::locals(&mut inst.clone(), &mut |l| seen[*l] += 1);
+            }
+            match &block.end {
+                End::Branch(c, ..) => seen[*c] += 1,
+                End::Return(values) => values.iter().for_each(|&v| seen[v] += 1),
+                _ => {}
+            }
+        }
+        self.unread = seen.iter().enumerate().map(|(l, &n)| n == 1 && l >= f.nb_params).collect();
 
         let mut preds = vec![0usize; f.blocks.len()];
         for block in &f.blocks {
@@ -1378,6 +1394,7 @@ impl Generator<'_> {
                 self.b.ins().jump(next, &[]);
                 self.b.switch_to_block(next);
             }
+            Inst::ListLoad(d, _, _, _, _) if self.unread[*d] => {}
             Inst::ListLoad(d, l, i, k, width) if *width > 1 => {
                 // Slots of at least two words: never `List.small`, no test.
                 let (l, i) = (self.read(*l), self.read(*i));
