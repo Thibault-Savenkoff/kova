@@ -194,6 +194,8 @@ fn kova() {
             // `header { name := "Counter" }` names the executable, next to the file.
             let named = types::program_name(&tree).map(|n| std::path::Path::new(&file).with_file_name(format!("{n}{suffix}")).to_string_lossy().into_owned());
             let output = output.or(named).unwrap_or_else(|| format!("{}{suffix}", file.trim_end_matches(".kova")));
+            // `-o app` for Windows is `app.exe`: without it the file does not start by itself there.
+            let output = if suffix == ".exe" && !output.to_lowercase().ends_with(".exe") { format!("{output}.exe") } else { output };
             if output == file {
                 fail(t!("output_overwrites", file = file));
             }
