@@ -99,6 +99,21 @@ fn libm_source() -> PathBuf {
     found_crate("libm-0.2.16", &registry)
 }
 
+/// A decoder already compiled for this target, newer than its source and than everything it needs, is
+/// kept: only the runtime around it is made again. The compiler's version is in the file name, so a
+/// new Rust never meets an old file.
+fn fresh(file: &Path, source: &Path, rebuilt: bool) -> bool {
+    let time = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    !rebuilt && matches!((time(file), time(source)), (Some(a), Some(b)) if a > b)
+}
+
+fn rustc_tag(rustc: &str) -> String {
+    let out = Command::new(rustc).arg("-vV").output().expect("the Rust compiler");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let sum = text.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+    format!("{sum:x}")
+}
+
 fn found_crate(name: &str, registry: &Path) -> PathBuf {
     let found = std::fs::read_dir(registry).into_iter().flatten().flatten().map(|d| d.path().join(name).join("src").join("lib.rs")).find(|p| p.is_file());
     found.unwrap_or_else(|| panic!("`{name}` not found in {}", registry.display()))
@@ -122,8 +137,10 @@ fn compile(rustc: &str, triple: &str, lib: &Path, libm: &Path, out: &Path, varia
         _ => &[],
     };
     let codegen = ["-C", "panic=abort", "-C", "opt-level=2", "-C", "codegen-units=1"];
-    let rlib = out.join(format!("libm-{triple}-{variant}.rlib"));
-    let status = Command::new(rustc)
+    let tag = rustc_tag(rustc);
+    let rlib = out.join(format!("libm-{triple}-{variant}-{tag}.rlib"));
+    let mut rebuilt = !fresh(&rlib, libm, false);
+    let status = if !rebuilt { None } else { Some(Command::new(rustc)
         .args(["--edition", "2021", "--crate-type", "rlib", "--crate-name", "libm", "--cap-lints", "allow", "--target", triple])
         .args(codegen)
         .args(model)
@@ -131,8 +148,8 @@ fn compile(rustc: &str, triple: &str, lib: &Path, libm: &Path, out: &Path, varia
         .arg(&rlib)
         .arg(libm)
         .status()
-        .expect("the Rust compiler");
-    assert!(status.success(), "`libm` does not compile for {triple}");
+        .expect("the Rust compiler")) };
+    assert!(status.is_none_or(|s| s.success()), "`libm` does not compile for {triple}");
     // For a page, a whole module: src/wasm.rs adds the program to it.
     let web = triple.starts_with("wasm");
     // The decoders (no_std, in cargo's registry): each one is compiled as `libm` is, after the ones
@@ -153,7 +170,7 @@ fn compile(rustc: &str, triple: &str, lib: &Path, libm: &Path, out: &Path, varia
     let registry = registry_dir();
     let mut externs: Vec<(String, PathBuf)> = vec![("libm".to_string(), rlib.clone())];
     for (name, folder, edition, features, needs) in decoders {
-        let path = out.join(format!("lib{name}-{triple}-{variant}.rlib"));
+        let path = out.join(format!("lib{name}-{triple}-{variant}-{tag}.rlib"));
         let mut command = Command::new(rustc);
         command.args(["--edition", edition, "--crate-type", "rlib", "--crate-name", name, "--cap-lints", "allow", "--target", triple]).args(codegen).args(model);
         for f in features {
@@ -169,8 +186,12 @@ fn compile(rustc: &str, triple: &str, lib: &Path, libm: &Path, out: &Path, varia
             let found = externs.iter().find(|(n, _)| n == need).expect("built before");
             command.arg("--extern").arg(format!("{}={}", found.0, found.1.display()));
         }
-        let status = command.arg("-o").arg(&path).arg(if folder.starts_with("vendor/") { PathBuf::from(folder).join("src").join("lib.rs") } else { found_crate(folder, &registry) }).status().expect("the Rust compiler");
-        assert!(status.success(), "`{name}` does not compile for {triple}");
+        let source = if folder.starts_with("vendor/") { PathBuf::from(folder).join("src").join("lib.rs") } else { found_crate(folder, &registry) };
+        if !fresh(&path, &source, rebuilt) {
+            let status = command.arg("-o").arg(&path).arg(&source).status().expect("the Rust compiler");
+            assert!(status.success(), "`{name}` does not compile for {triple}");
+            rebuilt = true;
+        }
         externs.push((name.to_string(), path));
     }
     let mp3 = externs.iter().find(|(n, _)| n == "nanomp3").unwrap().1.clone();
