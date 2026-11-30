@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable && rustup default stable
+      - run: rustup toolchain install 1.98.1 --profile minimal && rustup default 1.98.1 && rustc --version
       - run: rustup target add wasm32-unknown-unknown x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked
@@ -24,20 +24,3 @@ jobs:
             echo "$1: code $c, out: $(head -c 200 p_$1.out | tr '\n' ' ')"
           }
           try v24 "    var x: Float := 1.0\n    for i in 1..=24 {\n        x := x / 2.0\n    }\n    print(x)"
-          cat > patch.py <<'PY'
-          import struct, sys
-          src, dst, mode = sys.argv[1:4]
-          b = bytearray(open(src, 'rb').read())
-          o = struct.unpack_from('<I', b, 0x3C)[0] + 24
-          ch = struct.unpack_from('<H', b, o + 70)[0]
-          print(dst, 'DllCharacteristics', hex(ch), 'stack', hex(struct.unpack_from('<Q', b, o + 72)[0]))
-          if mode == 'noaslr': ch &= ~0x40 & ~0x20
-          if mode == 'nohigh': ch &= ~0x20
-          if mode == 'bigstack': struct.pack_into('<Q', b, o + 72, 8 << 20)
-          struct.pack_into('<H', b, o + 70, ch)
-          open(dst, 'wb').write(b)
-          PY
-          for m in same noaslr nohigh bigstack; do
-            python3 patch.py p_v24.exe q_$m.exe $m
-            timeout 20 ./q_$m.exe > q_$m.out 2>&1; echo "q_$m: code $? out: $(head -c 100 q_$m.out | tr '\n' ' ')"
-          done
