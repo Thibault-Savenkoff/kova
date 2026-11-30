@@ -96,14 +96,17 @@ fn splice(f: &mut Function, at: usize, i: usize, g: &Function) -> usize {
 /// The program with its small functions copied into their callers.
 pub fn inlined(p: &Program) -> Program {
     let mut p = p.clone();
-    for _ in 0..ROUNDS {
+    for round in 0..ROUNDS {
         let functions = p.functions.clone();
         let small = |g: usize| size(&functions[g]) <= SMALL && !calls(&functions[g], g) && Some(g) != p.main;
         let small: Vec<bool> = (0..functions.len()).map(small).collect();
+        // A small function that calls itself (`fib`) is copied once into itself, in the first round
+        // only: half the calls, then it stops growing.
+        let selfy = |g: usize| round < 2 && size(&functions[g]) <= SMALL && calls(&functions[g], g) && Some(g) != p.main;
         for (number, f) in p.functions.iter_mut().enumerate() {
             let mut waiting: Vec<usize> = (0..f.blocks.len()).rev().collect();
             while let Some(at) = waiting.pop() {
-                let found = f.blocks[at].insts.iter().position(|i| matches!(i, Inst::Call(_, g, _) if small[*g] && *g != number));
+                let found = f.blocks[at].insts.iter().position(|i| matches!(i, Inst::Call(_, g, _) if (small[*g] && *g != number) || (*g == number && selfy(*g))));
                 let (Some(i), true) = (found, size(f) < LARGEST) else { continue };
                 let Inst::Call(_, g, _) = f.blocks[at].insts[i] else { unreachable!() };
                 waiting.push(splice(f, at, i, &functions[g]));
