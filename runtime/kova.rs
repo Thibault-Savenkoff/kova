@@ -2784,13 +2784,46 @@ pub extern "C" fn __CxxFrameHandler3() -> i32 {
     1
 }
 
-/// A 128-bit division, which the FLAC decoder's seeking uses (never called: Kova does not seek) and
-/// Windows' Rust library does not carry.
-// ponytail: aborts if ever called; write a real one if a Kova sound ever seeks.
+/// 128-bit division, which Windows' Rust library does not carry: `core` asks for it (the exact
+/// writing of a Float, `{:.15e}`, since Rust 1.100). Long division by shifts: a `/` on a `u128`
+/// would call this again. Dividing by zero gives all ones and the dividend, nothing worse.
 #[cfg(target_os = "windows")]
+#[inline(never)]
+fn divide_wide(n: u128, d: u128) -> (u128, u128) {
+    let (mut q, mut r) = (0u128, 0u128);
+    for i in (0..128).rev() {
+        r = (r << 1) | ((n >> i) & 1);
+        if r >= d {
+            r -= d;
+            q |= 1 << i;
+        }
+    }
+    (q, r)
+}
+
+// x86-64 Microsoft's way: the two numbers by address, the answer in `xmm0`.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 #[unsafe(no_mangle)]
-pub extern "C" fn __udivti3() -> ! {
-    exit(101)
+pub extern "C" fn __udivti3(a: &u128, b: &u128) -> core::arch::x86_64::__m128i {
+    unsafe { core::mem::transmute(divide_wide(*a, *b).0) }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn __umodti3(a: &u128, b: &u128) -> core::arch::x86_64::__m128i {
+    unsafe { core::mem::transmute(divide_wide(*a, *b).1) }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn __udivti3(a: u128, b: u128) -> u128 {
+    divide_wide(a, b).0
+}
+
+#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn __umodti3(a: u128, b: u128) -> u128 {
+    divide_wide(a, b).1
 }
 
 /// Microsoft's compiler wants it as soon as a program uses Floats.
