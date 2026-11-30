@@ -1,0 +1,28 @@
+# A probe: one program, run and built, each with a time limit (temporary, to find a hang).
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      program:
+        default: tests/ok/float_powers.kova
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - run: rustup target add wasm32-unknown-unknown x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked
+      - shell: bash
+        env:
+          KOVA_LANG: en
+          KOVA_LEAKS: 1
+        run: |
+          set +e
+          P=${{ inputs.program }}
+          echo "== run"; timeout 60 target/debug/kova run $P | tail -3; echo "code ${PIPESTATUS[0]}"
+          echo "== build"; timeout 60 target/debug/kova build $P -o probe.exe; echo "code $?"
+          echo "== exe"; timeout 60 ./probe.exe | tail -3; echo "code ${PIPESTATUS[0]}"
+          echo "== exe, no leaks"; KOVA_LEAKS= timeout 60 ./probe.exe | tail -3; echo "code ${PIPESTATUS[0]}"
