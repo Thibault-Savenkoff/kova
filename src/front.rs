@@ -47,6 +47,14 @@ pub fn program_folder(path: &str, imports: &[ast::Import]) -> std::path::PathBuf
     above.unwrap_or(own)
 }
 
+/// The text of an imported file: the real one, or in the browser one the lesson made up (`vfs.rs`).
+fn read_text(path: &std::path::Path) -> Option<String> {
+    if crate::vfs::ON {
+        return crate::vfs::read(&path.to_string_lossy()).ok().and_then(|b| String::from_utf8(b).ok());
+    }
+    std::fs::read_to_string(path).ok()
+}
+
 pub fn load(path: &str, source: &str) -> (ast::File, usize, Vec<diag::Diag>, diag::Sources) {
     let mut sources = diag::Sources::new();
     sources.add(path, source);
@@ -146,7 +154,7 @@ pub fn load(path: &str, source: &str) -> (ast::File, usize, Vec<diag::Diag>, dia
             };
             let shown = if dir_text.is_empty() { format!("{path}.kova") } else { format!("{dir_text}{sep}{path}.kova") };
             let file = std::path::PathBuf::from(&shown);
-            let Some(text) = bundled.map(String::from).or_else(|| std::fs::read_to_string(&file).ok()) else {
+            let Some(text) = bundled.map(String::from).or_else(|| read_text(&file)) else {
                 let mut names: Vec<&str> = crate::types::MODULES.to_vec();
                 names.sort();
                 let help = t!("import_not_found_help", name = m, modules = names.join(", "));

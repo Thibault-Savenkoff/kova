@@ -5,9 +5,11 @@
 // Text: a string is a paragraph (`code` and **bold** are understood); `{ code: "…" }` is a code block.
 // `starter` is what the learner sees; `solution` is revealed on demand.
 
+import { moreChapters } from './lessons-more.js';
+
 const T = (en, fr) => ({ en, fr });
 
-export const chapters = [
+const base = [
   {
     id: 'first',
     title: T('First steps', 'Premiers pas'),
@@ -642,6 +644,20 @@ export const chapters = [
       },
     ],
   },
+];
+
+// The course order: errors come after the types they use; the rest after ownership.
+const at = (id) => base.findIndex((c) => c.id === id);
+const [typesAt, ownAt] = [at('types'), at('ownership')];
+export const chapters = [
+  ...base.slice(0, typesAt + 1),
+  moreChapters.errors,
+  ...base.slice(typesAt + 1, ownAt + 1),
+  moreChapters.files,
+  moreChapters.sharing,
+  moreChapters.trust,
+  moreChapters.toolbox,
+  ...base.slice(ownAt + 1),
 ];
 
 export const flat = chapters.flatMap((c) => c.lessons.map((l) => ({ ...l, chapter: c.id })));
