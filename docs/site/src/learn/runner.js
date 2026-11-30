@@ -6,7 +6,7 @@ export function makeRunner(wasm) {
   let counter = 0;
   const start = () => (worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
 
-  const once = (source, { french = false, run: execute = true } = {}) => {
+  const once = (source, { french = false, run: execute = true, world } = {}) => {
     worker ??= start();
     const id = ++counter;
     return new Promise((resolve) => {
@@ -25,7 +25,7 @@ export function makeRunner(wasm) {
           resolve({ ok: false, out: '', err: null, crashed: deep ? 'deep' : data.crashed, diags: [] });
         } else resolve(data.result);
       };
-      worker.postMessage({ id, wasm, source, french, run: execute });
+      worker.postMessage({ id, wasm, source, french, run: execute, world });
     });
   };
 

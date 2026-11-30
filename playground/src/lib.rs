@@ -21,6 +21,7 @@
 #[path = "../../src/shared.rs"] mod shared;
 #[path = "../../src/types.rs"] mod types;
 #[path = "../../src/ui.rs"] mod ui;
+#[path = "../../src/vfs.rs"] mod vfs;
 mod web;
 #[path = "../../src/front.rs"] mod front;
 mod codegen { pub const SYSTEMS: [&str; 5] = ["linux", "mac", "windows", "android", "ios"]; }
@@ -115,6 +116,15 @@ pub extern "C" fn kova_eval(ptr: *mut u8, len: usize, french: u32, run: u32) -> 
     let source = unsafe { String::from_raw_parts(ptr, len, len) };
     let answer = evaluate(&source, french != 0, run != 0);
     answered(answer)
+}
+
+/// The world the next programs see: `{"files": {"name": "text"}, "input": "lines…"}` (see `vfs.rs`).
+#[unsafe(no_mangle)]
+pub extern "C" fn kova_world(ptr: *mut u8, len: usize) {
+    let text = unsafe { String::from_raw_parts(ptr, len, len) };
+    let world: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    let files = world["files"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").as_bytes().to_vec())).collect()).unwrap_or_default();
+    vfs::set(files, world["input"].as_str().unwrap_or(""));
 }
 
 #[unsafe(no_mangle)]

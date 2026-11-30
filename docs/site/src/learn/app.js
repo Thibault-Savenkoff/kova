@@ -42,6 +42,7 @@ const UI = {
     backToCourse: 'Review the lesson',
     good: 'Correct. The output is exactly what the lesson asks for.',
     different: 'Not quite yet. Compare:',
+    mustStop: 'Here the program must print what comes first, then stop with this error:',
     expected: 'Expected',
     got: 'Your program printed',
     nothing: '(nothing)',
@@ -98,6 +99,7 @@ const UI = {
     backToCourse: 'Revoir le cours',
     good: 'Correct. La sortie est exactement celle que demande la leçon.',
     different: 'Pas encore tout à fait. Compare :',
+    mustStop: 'Ici le programme doit afficher ce qui précède, puis s’arrêter avec cette erreur :',
     expected: 'Attendu',
     got: 'Ton programme a affiché',
     nothing: '(rien)',
@@ -132,6 +134,8 @@ const UI = {
 }[lang];
 
 const pick = (x) => (typeof x === 'string' ? x : x[lang]);
+// The files and keyboard a lesson makes up for the programs it runs (`world`: { files: { name: text }, input }).
+const worldOf = (x) => (x?.world ? ('en' in x.world ? pick(x.world) : x.world) : undefined);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
@@ -169,7 +173,7 @@ function problem(bad) {
   return `<div class="verdict diff"><p>${UI.worksOnce.replace('{change}', `<code>${esc(bad.change)}</code>`)}</p><div class="cols"><div><h4>${UI.expected}</h4><pre>${esc(bad.want)}</pre></div><div><h4>${UI.got}</h4><pre>${nothing}</pre></div></div></div>`;
 }
 
-function output(r, expect) {
+function output(r, expect, stops) {
   // What the page shows in the output panel for a finished run.
   if (r.timeout) return { html: `<p class="note bad">${UI.timeout}</p>`, ok: false };
   if (r.crashed === 'deep') return { html: `<p class="note bad">${UI.deep}</p>`, ok: false };
@@ -179,7 +183,14 @@ function output(r, expect) {
   const err = r.err ? `<pre class="err">${esc(r.err)}</pre>` : '';
   let verdict = '';
   let ok = false;
-  if (expect !== undefined && r.ok) {
+  if (stops !== undefined) {
+    // An exercise whose program must stop with this error, after printing what `expect` says.
+    ok = !r.ok && !!r.err && r.err.includes(stops) && r.out.replace(/\n$/, '') === (expect ?? '');
+    const want = (expect ? expect + '\n' : '') + '⛔ ' + stops;
+    verdict = ok
+      ? `<p class="verdict good">${UI.good}</p>`
+      : `<div class="verdict diff"><p>${UI.mustStop}</p><div class="cols"><div><h4>${UI.expected}</h4><pre>${esc(want)}</pre></div><div><h4>${UI.got}</h4><pre>${r.out ? esc(r.out.replace(/\n$/, '')) : UI.nothing}${r.ok ? '' : '\n⛔ ' + esc((r.err || '').split('\n')[0].replace(/^[^:]*: ?/, ''))}</pre></div></div></div>`;
+  } else if (expect !== undefined && r.ok) {
     ok = r.out.replace(/\n$/, '') === expect;
     verdict = ok
       ? `<p class="verdict good">${UI.good}</p>`
@@ -273,14 +284,15 @@ function workbench({ code, lesson, label }) {
     button.disabled = true;
     button.textContent = UI.running;
     editor.clearMarks();
-    const r = await run(editor.get(), { french: lang === 'fr' });
+    const world = worldOf(lesson);
+    const r = await run(editor.get(), { french: lang === 'fr', world });
     busy = false;
     button.disabled = false;
     button.textContent = UI.run;
     if (r.diags?.length) editor.mark(r.diags);
-    let shown = output(r, lesson && pick(lesson.expect));
+    let shown = output(r, lesson && pick(lesson.expect), lesson?.stops && pick(lesson.stops));
     if (shown.ok && lesson && (lesson.checks || lesson.needs)) {
-      const bad = await verify(lesson, editor.get(), pick(lesson.solution), run, lang === 'fr', pick);
+      const bad = await verify(lesson, editor.get(), pick(lesson.solution), (src, o) => run(src, { ...o, world }), lang === 'fr', pick);
       if (bad) shown = { html: output(r).html + problem(bad), ok: false };
     }
     result.innerHTML = shown.html;
@@ -310,7 +322,7 @@ function courseView(id) {
   const chapter = chapters.find((c) => c.id === lesson.chapter);
   const prev = flat[i - 1];
   const body = pick(lesson.text)
-    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>${p.run ? `<p class="sample-label">${UI.answer}</p><div class="live" data-code="${esc(p.code)}"></div>` : ''}`))
+    .map((p) => (typeof p === 'string' ? `<p>${inline(p)}</p>` : `<p class="sample-label">${UI.example}</p><pre class="sample"><code>${highlight(p.code)}</code></pre>${p.run ? `<p class="sample-label">${UI.answer}</p><div class="live" data-code="${esc(p.code)}"${p.world ? ` data-world="${esc(JSON.stringify(worldOf(p)))}"` : ''}></div>` : ''}`))
     .join('');
   root.innerHTML = `${header('course', `<div class="siblings" aria-label="${pick(chapter.title)}">${siblingsOf(chapter, id)}</div>`)}
   <main class="lesson course-only">
@@ -326,7 +338,7 @@ function courseView(id) {
   </main>`;
   // An example marked `run` shows what the real compiler answers, in the reader's language.
   root.querySelectorAll('.live').forEach(async (box) => {
-    const r = await run(box.dataset.code, { french: lang === 'fr' });
+    const r = await run(box.dataset.code, { french: lang === 'fr', world: box.dataset.world ? JSON.parse(box.dataset.world) : undefined });
     if (box.isConnected) box.innerHTML = output(r).html;
   });
 }

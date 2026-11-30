@@ -937,6 +937,60 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                         }
                         StrOp::IsInt => crate::kir::parse_int(s(0)).is_some() as i64,
                         StrOp::ToInt => crate::kir::parse_int(s(0)).unwrap_or(0),
+                        // In the browser (the course) the files and the keyboard are a world in memory: `vfs.rs`.
+                        StrOp::ReadBytes if crate::vfs::ON => match crate::vfs::read(s(0)) {
+                            Ok(b) => heap.byte_list(b),
+                            Err(c) => -c,
+                        },
+                        StrOp::WriteBytes if crate::vfs::ON => {
+                            let path = s(0).to_string();
+                            let bytes = heap.bytes(locals[a[1]]);
+                            crate::vfs::write(&path, &bytes, locals[a[2]] != 0).map_or_else(|c| -c, |()| 0)
+                        }
+                        StrOp::WriteFile | StrOp::AppendFile if crate::vfs::ON => crate::vfs::write(s(0), s(1).as_bytes(), matches!(op, StrOp::AppendFile)).map_or_else(|c| -c, |()| 0),
+                        StrOp::Exists if crate::vfs::ON => crate::vfs::exists(s(0)) as i64,
+                        StrOp::IsFolder if crate::vfs::ON => crate::vfs::is_dir(s(0)) as i64,
+                        StrOp::FileSize if crate::vfs::ON => match crate::vfs::size(s(0)) {
+                            Ok(n) => n as i64,
+                            Err(c) => -c,
+                        },
+                        StrOp::ListDir if crate::vfs::ON => match crate::vfs::list(s(0)) {
+                            Ok(names) => {
+                                let slots: Vec<i64> = names.into_iter().map(|n| heap.make(n)).collect();
+                                heap.add(Object::List { width: 1, length: slots.len(), slots, index: 0, small: None })
+                            }
+                            Err(c) => -c,
+                        },
+                        StrOp::MakeDir if crate::vfs::ON && !s(0).is_empty() => crate::vfs::make_folder(s(0)).map_or_else(|c| -c, |()| 0),
+                        StrOp::RemoveFile if crate::vfs::ON => crate::vfs::remove(s(0)).map_or_else(|c| -c, |()| 0),
+                        StrOp::ReadFile if crate::vfs::ON => match crate::vfs::read(s(0)) {
+                            Ok(b) => String::from_utf8(b).map_or(-4, |t| heap.make(t)),
+                            Err(c) => -c,
+                        },
+                        StrOp::CopyFile if crate::vfs::ON => match crate::vfs::read(s(0)) {
+                            Err(c) => -c,
+                            Ok(_) if crate::vfs::is_dir(s(1)) => -(3 + 16),
+                            Ok(b) => crate::vfs::write(s(1), &b, false).map_or_else(|c| -(c + 16), |()| 0),
+                        },
+                        StrOp::MoveFile if crate::vfs::ON => match crate::vfs::read(s(0)) {
+                            Err(c) => -c,
+                            Ok(_) if crate::vfs::is_dir(s(1)) => -(3 + 16),
+                            Ok(b) => match crate::vfs::write(s(1), &b, false) {
+                                Ok(()) => {
+                                    let _ = crate::vfs::remove(s(0));
+                                    0
+                                }
+                                Err(c) => -(c + 16),
+                            },
+                        },
+                        StrOp::FileSha256 if crate::vfs::ON => match crate::vfs::read(s(0)) {
+                            Ok(b) => heap.make(crate::shared::hex(&crate::crypto::sha256(&b))),
+                            Err(c) => -c,
+                        },
+                        StrOp::ReadLine if crate::vfs::ON && heap.debugger.is_none() => match crate::vfs::line() {
+                            Some(l) => String::from_utf8(l).map_or(-1, |t| heap.make(t)),
+                            None => 0,
+                        },
                         StrOp::ReadBytes if std::path::Path::new(s(0)).is_dir() => -3,
                         StrOp::ReadBytes => match std::fs::read(s(0)) {
                             Ok(b) => heap.byte_list(b),

@@ -12,11 +12,18 @@ const imports = {
   },
 };
 
-self.onmessage = async ({ data: { id, wasm, source, french, run } }) => {
+self.onmessage = async ({ data: { id, wasm, source, french, run, world } }) => {
   try {
     module ??= await WebAssembly.compile(await (await fetch(wasm)).arrayBuffer());
     // A new instance for each run: whatever a program leaves behind (or breaks) is gone.
     const { exports: x } = await WebAssembly.instantiate(module, imports);
+    // The files and the keyboard of the program (a browser has none): a world made up by the lesson.
+    if (world) {
+      const w = new TextEncoder().encode(JSON.stringify(world));
+      const at = x.kova_alloc(w.length);
+      new Uint8Array(x.memory.buffer, at, w.length).set(w);
+      x.kova_world(at, w.length);
+    }
     const bytes = new TextEncoder().encode(source);
     const at = x.kova_alloc(bytes.length);
     new Uint8Array(x.memory.buffer, at, bytes.length).set(bytes);

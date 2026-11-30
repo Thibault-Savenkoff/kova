@@ -16,8 +16,10 @@ export async function verify(lesson, code, solution, run, french, pick) {
       reference = reference.replace(from, () => to);
     }
     const [a, b] = [await run(mine, { french }), await run(reference, { french })];
-    const want = b.out.replace(/\n$/, '');
-    const got = a.ok ? a.out.replace(/\n$/, '') : null;
+    // A program that must stop: its printed text and its error together.
+    const shape = (r) => (lesson.stops ? r.out.replace(/\n$/, '') + '\u0000' + (r.err ?? '').split('\n')[0] : r.ok ? r.out.replace(/\n$/, '') : null);
+    const want = shape(b);
+    const got = shape(a);
     if (got !== want) return { kind: 'differs', change: swaps.map(([f, t]) => `${f} → ${t}`).join(', '), want, got };
   }
   return null;

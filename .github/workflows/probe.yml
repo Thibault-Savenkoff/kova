@@ -1,22 +1,13 @@
-# A probe: one program, run and built, each with a time limit (temporary, to find a hang).
+# A probe: small float programs built and run on Windows, each with a time limit (temporary).
 name: probe
 on:
   workflow_dispatch:
-    inputs:
-      program:
-        default: tests/ok/float_powers.kova
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [8bc3eb4ad43817f34e2e728d0207b82f6e3d0f5e, 128e4ba25924dc41b4a946eba49a8c3901c3f88c, 77ac9a138f35c5745fc91e56af04ae09be9a6a60, 97d8dbe19d7ae5e0228178624b2b9c165364d369]
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
@@ -24,11 +15,27 @@ jobs:
       - shell: bash
         env:
           KOVA_LANG: en
-          KOVA_LEAKS: 1
         run: |
           set +e
-          echo "REF ${{ matrix.ref }}"
-          P=${{ inputs.program }}
-          echo "== run"; timeout 60 target/debug/kova run $P | tail -3; echo "code ${PIPESTATUS[0]}"
-          echo "== build"; timeout 60 target/debug/kova build $P -o probe.exe; echo "code $?"
-          echo "== exe"; timeout 60 ./probe.exe | tail -3; echo "code ${PIPESTATUS[0]}"
+          try() { # name, body
+            printf 'fn main {\n%s\n}\n' "$2" > p_$1.kova
+            target/debug/kova build p_$1.kova -o p_$1.exe >/dev/null 2>&1
+            timeout 20 ./p_$1.exe > p_$1.out 2>&1; c=$?
+            echo "$1: code $c, out: $(head -c 80 p_$1.out | tr '\n' ' ')"
+          }
+          try half 'print(0.5)'
+          try third 'print(1.0 / 3.0)'
+          try big 'print(1.0e300)'
+          try tiny 'print(1.0e-300)'
+          for n in 10 300 1020 1030 1070 1074 1075; do
+            try div$n "var x: Float := 1.0
+for i in 1..=$n { x := x / 2.0 }
+print(x)"
+          done
+          for n in 1020 1023 1024 1025; do
+            try mul$n "var x: Float := 1.0
+for i in 1..=$n { x := x * 2.0 }
+print(x)"
+          done
+          try inf 'let z: Float := 0.0
+print(1.0e308 * 10.0)'

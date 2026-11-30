@@ -41,6 +41,7 @@ mod shared;
 mod types;
 mod wasm;
 mod ui;
+mod vfs;
 mod web;
 
 use std::process::exit;
