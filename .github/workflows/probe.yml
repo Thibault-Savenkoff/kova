@@ -23,17 +23,6 @@ jobs:
             timeout 20 ./p_$1.exe > p_$1.out 2>&1; c=$?
             echo "$1: code $c, out: $(head -c 80 p_$1.out | tr '\n' ' ')"
           }
-          sed '/^\/\/ expect/d' tests/ok/float_powers.kova > fp_all.kova
-          python3 - <<'PY'
-          src = open('fp_all.kova').read().split('\n')
-          # first loop only, second loop only
-          a = [l for l in src]
-          i1 = next(i for i,l in enumerate(a) if 'x := 1.0' in l and i > 4)
-          open('fp_first.kova','w').write('\n'.join(a[:i1] + ['}', '']))
-          head = a[:4]
-          open('fp_second.kova','w').write('\n'.join(head + a[i1:]))
-          PY
-          for f in fp_all fp_first fp_second; do
-            target/debug/kova build $f.kova -o $f.exe > $f.build 2>&1; echo "$f build code $?: $(head -c 200 $f.build | tr '\n' ' ')"
-            timeout 30 ./$f.exe > $f.out 2>&1; echo "$f: code $? lines $(wc -l < $f.out) last: $(tail -n 1 $f.out)"
+          for n in 21 22 23 24 25 26 27 28 29 50 75 100 125 150 175 200 225 250 300 350 400 450 500 550 600 650 700 750 800 850 900 950 1000 1025 1050 1071 1072 1073 1074 1075; do
+            try v$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x / 2.0\n    }\n    print(x)"
           done
