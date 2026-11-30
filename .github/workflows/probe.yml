@@ -18,7 +18,7 @@ jobs:
         run: |
           set +e
           try() { # name, body
-            printf 'fn main {\n%s\n}\n' "$2" > p_$1.kova
+            printf 'fn main {\n%b\n}\n' "$2" > p_$1.kova
             target/debug/kova build p_$1.kova -o p_$1.exe >/dev/null 2>&1
             timeout 20 ./p_$1.exe > p_$1.out 2>&1; c=$?
             echo "$1: code $c, out: $(head -c 80 p_$1.out | tr '\n' ' ')"
@@ -28,17 +28,9 @@ jobs:
           try big 'print(1.0e300)'
           try tiny 'print(1.0e-300)'
           for n in 10 300 1020 1030 1070 1074 1075; do
-            try div$n "    var x: Float := 1.0
-    for i in 1..=$n {
-        x := x / 2.0
-    }
-    print(x)"
+            try div$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x / 2.0\n    }\n    print(x)"
           done
           for n in 1020 1023 1024 1025; do
-            try mul$n "    var x: Float := 1.0
-    for i in 1..=$n {
-        x := x * 2.0
-    }
-    print(x)"
+            try mul$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x * 2.0\n    }\n    print(x)"
           done
           try inf 'print(1.0e308 * 10.0)'
