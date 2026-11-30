@@ -1417,7 +1417,7 @@ impl Generator<'_, '_> {
                 self.op(0x52);
                 self.fault_if(*f, *loc)?;
             }
-            Inst::ListLoad(d, l, i, k) => {
+            Inst::ListLoad(d, l, i, k, _) => {
                 self.list_slot(*l, *i, *k);
                 self.o.extend_from_slice(&[0x04, I64]);
                 self.get(self.pc + 4);
@@ -1430,7 +1430,7 @@ impl Generator<'_, '_> {
                 }
                 self.take(*d);
             }
-            Inst::ListStore(l, i, k, value) => {
+            Inst::ListStore(l, i, k, value, _) => {
                 let v = if self.kinds[*value] == Scalar::Float { Arg::Bits(*value) } else { Arg::Slot(*value) };
                 self.list_slot(*l, *i, *k);
                 self.begin_if();

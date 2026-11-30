@@ -20,7 +20,7 @@ pub(crate) fn locals(inst: &mut Inst, f: &mut impl FnMut(&mut Local)) {
             f(a);
             f(b);
         }
-        Inst::Binary(a, _, b, c, _) | Inst::FBinary(a, _, b, c, _) | Inst::Math(a, _, b, c) | Inst::ListLoad(a, b, c, _) | Inst::ListStore(a, b, _, c) | Inst::Mix(a, b, c) => {
+        Inst::Binary(a, _, b, c, _) | Inst::FBinary(a, _, b, c, _) | Inst::Math(a, _, b, c) | Inst::ListLoad(a, b, c, _, _) | Inst::ListStore(a, b, _, c, _) | Inst::Mix(a, b, c) => {
             f(a);
             f(b);
             f(c);

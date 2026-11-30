@@ -1591,7 +1591,7 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                         return Err(fault(Fault::Index, loc));
                     }
                 }
-                Inst::ListLoad(d, l, i, k) => {
+                Inst::ListLoad(d, l, i, k, _) => {
                     if let Some(b) = heap.small(locals[*l]) {
                         locals[*d] = b[locals[*i] as usize] as i64;
                         continue;
@@ -1599,7 +1599,7 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                     let (width, _, slots) = heap.list(locals[*l]);
                     locals[*d] = slots[locals[*i] as usize * width + k];
                 }
-                Inst::ListStore(l, i, k, v) => {
+                Inst::ListStore(l, i, k, v, _) => {
                     let value = locals[*v];
                     if (0..256).contains(&value)
                         && let Some(b) = heap.small(locals[*l])

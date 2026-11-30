@@ -1027,9 +1027,15 @@ impl Generator<'_> {
 
     /// If `cond` is true: calls `kova_fault` (which stops the program).
     /// The address of slot `k` of element `i` of a List whose slots start at `data`.
-    fn list_slot(&mut self, l: Value, data: Value, i: Value, k: usize) -> Value {
-        let width = self.b.ins().load(I64, MemFlagsData::trusted(), l, 16);
-        let first = self.b.ins().imul(i, width);
+    /// The address of slot `k` of element `i`; `known` is the element's width when the KIR knows it
+    /// (then no load, and a multiplication by a constant).
+    fn list_slot(&mut self, l: Value, data: Value, i: Value, k: usize, known: usize) -> Value {
+        let first = if known > 0 {
+            self.b.ins().imul_imm_s(i, known as i64)
+        } else {
+            let width = self.b.ins().load(I64, MemFlagsData::trusted(), l, 16);
+            self.b.ins().imul(i, width)
+        };
         let slot = self.b.ins().iadd_imm_s(first, k as i64);
         let bytes = self.b.ins().ishl_imm_u(slot, 3);
         self.b.ins().iadd(data, bytes)
@@ -1372,14 +1378,35 @@ impl Generator<'_> {
                 self.b.ins().jump(next, &[]);
                 self.b.switch_to_block(next);
             }
-            Inst::ListLoad(d, l, i, k) => {
+            Inst::ListLoad(d, l, i, k, width) if *width > 1 => {
+                // Slots of at least two words: never `List.small`, no test.
+                let (l, i) = (self.read(*l), self.read(*i));
+                let data = self.b.ins().load(I64, MemFlagsData::trusted(), l, 8);
+                let at = self.list_slot(l, data, i, *k, *width);
+                let mut v = self.b.ins().load(I64, MemFlagsData::trusted(), at, 0);
+                if self.types[*d] == Scalar::Float {
+                    v = self.b.ins().bitcast(F64, MemFlagsData::new(), v);
+                }
+                self.b.def_var(self.vars[*d], v);
+            }
+            Inst::ListStore(l, i, k, value, width) if *width > 1 => {
+                let (l, i) = (self.read(*l), self.read(*i));
+                let mut v = self.read(*value);
+                if self.types[*value] == Scalar::Float {
+                    v = self.b.ins().bitcast(I64, MemFlagsData::new(), v);
+                }
+                let data = self.b.ins().load(I64, MemFlagsData::trusted(), l, 8);
+                let at = self.list_slot(l, data, i, *k, *width);
+                self.b.ins().store(MemFlagsData::trusted(), v, at, 0);
+            }
+            Inst::ListLoad(d, l, i, k, width) => {
                 let (l, i) = (self.read(*l), self.read(*i));
                 let (fast, bytes, next) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
                 let mut v = self.b.append_block_param(next, I64);
                 let data = self.b.ins().load(I64, MemFlagsData::trusted(), l, 8);
                 self.b.ins().brif(data, fast, &[], bytes, &[]);
                 self.b.switch_to_block(fast);
-                let at = self.list_slot(l, data, i, *k);
+                let at = self.list_slot(l, data, i, *k, *width);
                 let read = self.b.ins().load(I64, MemFlagsData::trusted(), at, 0);
                 self.b.ins().jump(next, &[BlockArg::Value(read)]);
                 // One byte each (`List.small`): the pointer is never null here, a List without
@@ -1395,7 +1422,7 @@ impl Generator<'_> {
                 }
                 self.b.def_var(self.vars[*d], v);
             }
-            Inst::ListStore(l, i, k, value) => {
+            Inst::ListStore(l, i, k, value, width) => {
                 let (l, i) = (self.read(*l), self.read(*i));
                 let mut v = self.read(*value);
                 if self.types[*value] == Scalar::Float {
@@ -1406,7 +1433,7 @@ impl Generator<'_> {
                 let data = self.b.ins().load(I64, MemFlagsData::trusted(), l, 8);
                 self.b.ins().brif(data, fast, &[], bytes, &[]);
                 self.b.switch_to_block(fast);
-                let at = self.list_slot(l, data, i, *k);
+                let at = self.list_slot(l, data, i, *k, *width);
                 self.b.ins().store(MemFlagsData::trusted(), v, at, 0);
                 self.b.ins().jump(next, &[]);
                 // A value that needs more than one byte turns the List into slots.

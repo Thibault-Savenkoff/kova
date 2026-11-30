@@ -169,7 +169,7 @@ enum Place {
     /// In slots of the function: a variable, a field of one.
     Slots(Slots),
     /// In element `index` of a List: its slots `start..`, of these machine types.
-    Element { list: Local, index: Local, start: usize, kinds: Vec<Scalar> },
+    Element { list: Local, index: Local, start: usize, kinds: Vec<Scalar>, width: usize },
 }
 
 impl Place {
@@ -177,8 +177,8 @@ impl Place {
     fn narrow(self, (start, n): (usize, usize)) -> Place {
         match self {
             Place::Slots(s) => Place::Slots(s[start..start + n].to_vec()),
-            Place::Element { list, index, start: first, kinds } => {
-                Place::Element { list, index, start: first + start, kinds: kinds[start..start + n].to_vec() }
+            Place::Element { list, index, start: first, kinds, width } => {
+                Place::Element { list, index, start: first + start, kinds: kinds[start..start + n].to_vec(), width }
             }
         }
     }
@@ -370,9 +370,11 @@ pub enum Inst {
     /// Stops the program with this fault if the local is not 0.
     FaultIf(Local, Fault, Loc),
     /// `dst := slot k of element index` (index checked before).
-    ListLoad(Local, Local, Local, usize),
+    /// `(dest, list, index, slot in the element, element width or 0 if unknown)`: a width over 1 means
+    /// the List is never in bytes (`List.small`), and the width is a constant.
+    ListLoad(Local, Local, Local, usize, usize),
     /// `slot k of element index := value`.
-    ListStore(Local, Local, usize, Local),
+    ListStore(Local, Local, usize, Local, usize),
     /// Adds an element at the end (its slots are 0): `dst := its index`.
     ListGrow(Local, Local),
     /// Removes element `index` (read before); the next ones move back by one.
@@ -1480,13 +1482,13 @@ impl<'a> Translator<'a> {
         let inner_env = t.int_local();
         t.current = t.new_block();
         let (zero, l) = (t.constant(0), t.int_local());
-        t.emit(Inst::ListLoad(l, inner_env, zero, 0));
+        t.emit(Inst::ListLoad(l, inner_env, zero, 0, 0));
         let mut k = 1;
         let mut owns = vec![];
         for (name, _, ty) in &held {
             let v = t.new_slots(ty);
             for &x in &v {
-                t.emit(Inst::ListLoad(x, inner_env, zero, k));
+                t.emit(Inst::ListLoad(x, inner_env, zero, k, 0));
                 k += 1;
             }
             let own = t.clone_value(&v, ty);
@@ -1631,7 +1633,7 @@ impl<'a> Translator<'a> {
     /// Slot `k` of node `i` of a JSON text's nodes (`json::slots`).
     fn node(&mut self, nodes: Local, i: Local, k: usize) -> Local {
         let d = self.int_local();
-        self.emit(Inst::ListLoad(d, nodes, i, k));
+        self.emit(Inst::ListLoad(d, nodes, i, k, 0));
         d
     }
 
@@ -1682,7 +1684,7 @@ impl<'a> Translator<'a> {
                 let (flags, want, ok) = (self.node(nodes, i, 3), self.constant(if *ty == Type::Int { EXACT_INT | FINITE } else { FINITE }), self.int_local());
                 self.emit(Inst::Binary(ok, if *ty == Type::Int { Op::Eq } else { Op::Ge }, flags, want, NOWHERE));
                 self.or_else(ok, done, wrong);
-                self.emit(Inst::ListLoad(v[0], nodes, i, if *ty == Type::Int { 2 } else { 1 }));
+                self.emit(Inst::ListLoad(v[0], nodes, i, if *ty == Type::Int { 2 } else { 1 }, 0));
             }
             Type::Bool => {
                 // `false` and `true` are kinds 1 and 2.
@@ -1990,7 +1992,7 @@ impl<'a> Translator<'a> {
         let full = self.new_block();
         self.go(End::Branch(b, full, after), full);
         let (zero, tag) = (self.constant(0), self.int_local());
-        self.emit(Inst::ListLoad(tag, b, zero, 0));
+        self.emit(Inst::ListLoad(tag, b, zero, 0, 0));
         let types = self.info.impls.get(interface).cloned().unwrap_or_default();
         for (k, ty) in types.iter().enumerate() {
             let (yes, no) = (self.new_block(), self.new_block());
@@ -1999,7 +2001,7 @@ impl<'a> Translator<'a> {
             self.go(End::Branch(test, yes, no), yes);
             let v = self.new_slots(ty);
             for (j, &d) in v.iter().enumerate() {
-                self.emit(Inst::ListLoad(d, b, zero, j + 1));
+                self.emit(Inst::ListLoad(d, b, zero, j + 1, 0));
             }
             body(self, ty, v);
             self.go(End::Jump(after), no);
@@ -2026,7 +2028,7 @@ impl<'a> Translator<'a> {
         self.go(End::Branch(b, work, done), work);
         let name = match h {
             Helper::Drop(_) => {
-                self.emit(Inst::ListLoad(f, b, zero, 1));
+                self.emit(Inst::ListLoad(f, b, zero, 1, 0));
                 let (holds, free) = (self.new_block(), self.new_block());
                 self.go(End::Branch(f, holds, free), holds);
                 self.emit(Inst::CallIndirect(vec![], f, vec![b]));
@@ -2035,7 +2037,7 @@ impl<'a> Translator<'a> {
                 "drop function"
             }
             _ => {
-                self.emit(Inst::ListLoad(f, b, zero, 2));
+                self.emit(Inst::ListLoad(f, b, zero, 2, 0));
                 self.emit(Inst::CallIndirect(vec![copy], f, vec![b]));
                 "clone function"
             }
@@ -2110,7 +2112,7 @@ impl<'a> Translator<'a> {
             t.emit(Inst::Call([result.clone(), out.clone()].concat(), num, vals));
             let zero = t.constant(0);
             for (j, &s) in out.iter().enumerate() {
-                t.emit(Inst::ListStore(b, zero, j + 1, s));
+                t.emit(Inst::ListStore(b, zero, j + 1, s, 0));
             }
         });
         self.finish(End::Return(result.clone()));
@@ -2220,7 +2222,7 @@ impl<'a> Translator<'a> {
         } else if n > 0 {
             let zero = self.constant(0);
             for k in 0..n {
-                self.emit(Inst::ListLoad(v[v.len() - n + k], r, zero, k));
+                self.emit(Inst::ListLoad(v[v.len() - n + k], r, zero, k, 0));
             }
             self.emit(Inst::ListFree(r));
         }
@@ -2497,7 +2499,7 @@ impl<'a> Translator<'a> {
     fn load(&mut self, list: Local, i: Local, elem: &Type) -> Slots {
         let v = self.new_slots(elem);
         for (k, &d) in v.iter().enumerate() {
-            self.emit(Inst::ListLoad(d, list, i, k));
+            self.emit(Inst::ListLoad(d, list, i, k, 0));
         }
         v
     }
@@ -2507,7 +2509,7 @@ impl<'a> Translator<'a> {
         let i = self.int_local();
         self.emit(Inst::ListGrow(i, list));
         for (k, &s) in v.iter().enumerate() {
-            self.emit(Inst::ListStore(list, i, k, s));
+            self.emit(Inst::ListStore(list, i, k, s, v.len()));
         }
     }
 
@@ -2783,7 +2785,7 @@ impl<'a> Translator<'a> {
                     let ty = self.info.tested[&id].clone();
                     let (zero, slots) = (self.constant(0), self.new_slots(&ty));
                     for (j, &d) in slots.iter().enumerate() {
-                        self.emit(Inst::ListLoad(d, v[0], zero, j + 1));
+                        self.emit(Inst::ListLoad(d, v[0], zero, j + 1, 0));
                     }
                     vars.insert(n.to_string(), (slots, ty));
                 }
@@ -2827,7 +2829,7 @@ impl<'a> Translator<'a> {
             Type::Box(t) => {
                 let list = self.read(&place)[0];
                 let index = self.constant(0);
-                (Place::Element { list, index, start: 0, kinds: scalars(&t) }, *t)
+                (Place::Element { list, index, start: 0, kinds: scalars(&t), width: scalars(&t).len() }, *t)
             }
             t => (place, t),
         }
@@ -2952,7 +2954,7 @@ impl<'a> Translator<'a> {
         self.go(End::Jump(ready), ready);
         // The elements added since: their position + 1 at the first empty place from their hash.
         let done = self.int_local();
-        self.emit(Inst::ListLoad(done, index, zero, 0));
+        self.emit(Inst::ListLoad(done, index, zero, 0, 0));
         let (head, add, caught_up) = (self.new_block(), self.new_block(), self.new_block());
         self.go(End::Jump(head), head);
         self.emit(Inst::Binary(test, Op::Lt, done, n, NOWHERE));
@@ -2963,15 +2965,15 @@ impl<'a> Translator<'a> {
         let (probe, taken, free) = (self.new_block(), self.new_block(), self.new_block());
         self.go(End::Jump(probe), probe);
         let there = self.int_local();
-        self.emit(Inst::ListLoad(there, index, place, 1));
+        self.emit(Inst::ListLoad(there, index, place, 1, 0));
         self.go(End::Branch(there, taken, free), taken);
         self.next_place(cap, place);
         self.go(End::Jump(probe), free);
         self.emit(Inst::Binary(done, Op::Plus, done, one, NOWHERE));
-        self.emit(Inst::ListStore(index, place, 0, mixed));
-        self.emit(Inst::ListStore(index, place, 1, done));
+        self.emit(Inst::ListStore(index, place, 0, mixed, 0));
+        self.emit(Inst::ListStore(index, place, 1, done, 0));
         self.go(End::Jump(head), caught_up);
-        self.emit(Inst::ListStore(index, zero, 0, done));
+        self.emit(Inst::ListStore(index, zero, 0, done, 0));
         // The key: from its place, until an empty one.
         let h = self.hash(key, k);
         self.first_place(h, cap, place, mixed);
@@ -2979,7 +2981,7 @@ impl<'a> Translator<'a> {
         let (probe, look, missing, same, other) = (self.new_block(), self.new_block(), self.new_block(), self.new_block(), self.new_block());
         self.go(End::Jump(probe), probe);
         let at = self.int_local();
-        self.emit(Inst::ListLoad(at, index, place, 1));
+        self.emit(Inst::ListLoad(at, index, place, 1, 0));
         self.go(End::Branch(at, look, missing), look);
         self.emit(Inst::Binary(at, Op::Minus, at, one, NOWHERE));
         let keys = self.load(map, at, k);
@@ -3036,16 +3038,16 @@ impl<'a> Translator<'a> {
         let copy = self.clone_value(key, k);
         self.emit(Inst::ListGrow(i, map));
         for (s, &l) in copy.iter().enumerate() {
-            self.emit(Inst::ListStore(map, i, s, l));
+            self.emit(Inst::ListStore(map, i, s, l, 0));
         }
         if let Some(value) = default {
             let value = self.owned(value);
             for (s, &l) in value.iter().enumerate() {
-                self.emit(Inst::ListStore(map, i, scalars(k).len() + s, l));
+                self.emit(Inst::ListStore(map, i, scalars(k).len() + s, l, 0));
             }
         }
         self.go(End::Jump(done), done);
-        Place::Element { list: map, index: i, start: scalars(k).len(), kinds: scalars(v) }
+        Place::Element { list: map, index: i, start: scalars(k).len(), kinds: scalars(v), width: scalars(k).len() + scalars(v).len() }
     }
 
     /// `ages["Rex"]` (`remove`: and takes it out): an `Int?`, a copy of the value or `none`.
@@ -3060,7 +3062,7 @@ impl<'a> Translator<'a> {
         let n = scalars(k).len();
         let value = self.new_slots(v);
         for (s, &d) in value.iter().enumerate() {
-            self.emit(Inst::ListLoad(d, map, i, n + s));
+            self.emit(Inst::ListLoad(d, map, i, n + s, 0));
         }
         if how == Take::Lend {
             self.copy(&result[1..], &value);
@@ -3093,17 +3095,17 @@ impl<'a> Translator<'a> {
         let i = self.expr1(index);
         let loc = self.loc(index.span);
         self.emit(Inst::ListCheck(list, i, loc));
-        (Place::Element { list, index: i, start: 0, kinds: scalars(elem) }, (**elem).clone())
+        (Place::Element { list, index: i, start: 0, kinds: scalars(elem), width: scalars(elem).len() }, (**elem).clone())
     }
 
     /// The slots of a place: its own ones, or a copy of an element's (borrowed from the List).
     fn read(&mut self, p: &Place) -> Slots {
         match p {
             Place::Slots(s) => s.clone(),
-            Place::Element { list, index, start, kinds } => {
+            Place::Element { list, index, start, kinds, width } => {
                 let v: Slots = kinds.iter().map(|&k| self.new_local(k)).collect();
                 for (k, &d) in v.iter().enumerate() {
-                    self.emit(Inst::ListLoad(d, *list, *index, start + k));
+                    self.emit(Inst::ListLoad(d, *list, *index, start + k, *width));
                 }
                 v
             }
@@ -3113,9 +3115,9 @@ impl<'a> Translator<'a> {
     fn write(&mut self, p: &Place, v: &[Local]) {
         match p {
             Place::Slots(s) => self.copy(s, v),
-            Place::Element { list, index, start, .. } => {
+            Place::Element { list, index, start, width, .. } => {
                 for (k, &l) in v.iter().enumerate() {
-                    self.emit(Inst::ListStore(*list, *index, start + k, l));
+                    self.emit(Inst::ListStore(*list, *index, start + k, l, *width));
                 }
             }
         }
@@ -3415,14 +3417,14 @@ impl<'a> Translator<'a> {
                     let zero = self.constant(0);
                     for (k, kind) in heap(&elem).into_iter().enumerate() {
                         if kind.is_some() {
-                            self.emit(Inst::ListStore(l, i, k, zero));
+                            self.emit(Inst::ListStore(l, i, k, zero, 0));
                         }
                     }
                 }
                 let base = self.names.len();
                 self.loops.push((next, exit, base));
                 if *mode == ast::Mode::Var {
-                    let place = Place::Element { list: l, index: i, start: 0, kinds: scalars(&elem) };
+                    let place = Place::Element { list: l, index: i, start: 0, kinds: scalars(&elem), width: scalars(&elem).len() };
                     self.writes.push((self.loops.len(), place, v.clone()));
                 }
                 // Borrowed from the List: nobody frees it (unless `move`: freed at the end of each turn).
@@ -4329,7 +4331,7 @@ impl<'a> Translator<'a> {
             }
             let zero = self.constant(0);
             for (k, &l) in held.iter().flatten().enumerate() {
-                self.emit(Inst::ListLoad(l, env, zero, k));
+                self.emit(Inst::ListLoad(l, env, zero, k, 0));
             }
             self.emit(Inst::ListFree(env));
         }
@@ -4399,7 +4401,7 @@ impl<'a> Translator<'a> {
         for (_, _, ty) in held {
             let v = t.new_slots(ty);
             for &l in &v {
-                t.emit(Inst::ListLoad(l, b, zero, k));
+                t.emit(Inst::ListLoad(l, b, zero, k, 0));
                 k += 1;
             }
             t.free_value(&v, ty);
@@ -4419,13 +4421,13 @@ impl<'a> Translator<'a> {
         let mut slots = vec![];
         for k in 0..3 {
             let l = t.int_local();
-            t.emit(Inst::ListLoad(l, b, zero, k));
+            t.emit(Inst::ListLoad(l, b, zero, k, 0));
             slots.push(l);
         }
         for (_, _, ty) in held {
             let v = t.new_slots(ty);
             for &l in &v {
-                t.emit(Inst::ListLoad(l, b, zero, slots.len()));
+                t.emit(Inst::ListLoad(l, b, zero, slots.len(), 0));
                 slots.push(l);
             }
             let c = t.clone_value(&v, ty);
@@ -4460,7 +4462,7 @@ impl<'a> Translator<'a> {
             inside.extend(v);
         }
         for (k, &l) in inside.iter().enumerate() {
-            t.emit(Inst::ListLoad(l, inner_env, zero, first + k));
+            t.emit(Inst::ListLoad(l, inner_env, zero, first + k, 0));
         }
         let v = if *r == Type::Unit {
             t.block(body);
@@ -4472,7 +4474,7 @@ impl<'a> Translator<'a> {
         t.free_temps(0);
         if first == 0 {
             for (k, &l) in inside.iter().enumerate() {
-                t.emit(Inst::ListStore(inner_env, zero, k, l));
+                t.emit(Inst::ListStore(inner_env, zero, k, l, 0));
             }
         }
         t.finish(End::Return(v));
@@ -4523,13 +4525,13 @@ impl<'a> Translator<'a> {
         let (inner_env, next) = (t.int_local(), t.int_local());
         t.current = t.new_block();
         let (zero, l, o) = (t.constant(0), t.int_local(), t.int_local());
-        t.emit(Inst::ListLoad(l, inner_env, zero, 0));
-        t.emit(Inst::ListLoad(o, inner_env, zero, 1));
+        t.emit(Inst::ListLoad(l, inner_env, zero, 0, 0));
+        t.emit(Inst::ListLoad(o, inner_env, zero, 1, 0));
         let mut k = 2;
         for (name, _, ty) in &held {
             let v = t.new_slots(ty);
             for &x in &v {
-                t.emit(Inst::ListLoad(x, inner_env, zero, k));
+                t.emit(Inst::ListLoad(x, inner_env, zero, k, 0));
                 k += 1;
             }
             // Its own: freed when the thread has no element left.
@@ -4548,7 +4550,7 @@ impl<'a> Translator<'a> {
             Some(r) => {
                 let x = t.run(block, &None, vec![(v, elem.clone())], Some(r));
                 for (k, &s) in x.iter().enumerate() {
-                    t.emit(Inst::ListStore(o, i, k, s));
+                    t.emit(Inst::ListStore(o, i, k, s, 0));
                 }
             }
             None => {
@@ -4639,7 +4641,7 @@ impl<'a> Translator<'a> {
             [fun, env] => (fun, env),
             _ => {
                 let (fun, zero) = (self.int_local(), self.constant(0));
-                self.emit(Inst::ListLoad(fun, b[0], zero, 0));
+                self.emit(Inst::ListLoad(fun, b[0], zero, 0, 0));
                 (fun, b[0])
             }
         };
@@ -5022,10 +5024,10 @@ impl<'a> Translator<'a> {
                 t.emit(Inst::Str(j, StrOp::Random, vec![zero, to]));
                 for slot in 0..width {
                     let (a, b) = (t.int_local(), t.int_local());
-                    t.emit(Inst::ListLoad(a, copy, i, slot));
-                    t.emit(Inst::ListLoad(b, copy, j, slot));
-                    t.emit(Inst::ListStore(copy, i, slot, b));
-                    t.emit(Inst::ListStore(copy, j, slot, a));
+                    t.emit(Inst::ListLoad(a, copy, i, slot, 0));
+                    t.emit(Inst::ListLoad(b, copy, j, slot, 0));
+                    t.emit(Inst::ListStore(copy, i, slot, b, 0));
+                    t.emit(Inst::ListStore(copy, j, slot, a, 0));
                 }
                 t.emit(Inst::Binary(i, Op::Minus, i, one, NOWHERE));
             },
@@ -5120,8 +5122,8 @@ impl<'a> Translator<'a> {
     fn move_element(&mut self, from: Local, i: Local, to: Local, k: Local, width: usize) {
         for slot in 0..width {
             let v = self.int_local();
-            self.emit(Inst::ListLoad(v, from, i, slot));
-            self.emit(Inst::ListStore(to, k, slot, v));
+            self.emit(Inst::ListLoad(v, from, i, slot, 0));
+            self.emit(Inst::ListStore(to, k, slot, v, 0));
         }
     }
 
@@ -5348,7 +5350,7 @@ impl<'a> Translator<'a> {
                 let ty = self.ty(e);
                 let r = self.inline(params, body, vec![(v.clone(), (*inner).clone())], (ty != Type::Unit).then_some(&ty));
                 for (k, &s) in v.iter().enumerate() {
-                    self.emit(Inst::ListStore(b, zero, k, s));
+                    self.emit(Inst::ListStore(b, zero, k, s, 0));
                 }
                 self.pipe_give(h, b, loc);
                 self.track(&r, &ty);
@@ -5473,7 +5475,7 @@ impl<'a> Translator<'a> {
             let v = self.lookup(map, &key, &k, &value, Take::Lend);
             if m.mode == ast::Mode::Var {
                 let i = self.find(map, &key, &k);
-                place = Some(Place::Element { list: map, index: i, start: scalars(&k).len(), kinds: scalars(&value) });
+                place = Some(Place::Element { list: map, index: i, start: scalars(&k).len(), kinds: scalars(&value), width: scalars(&k).len() + scalars(&value).len() });
             }
             if is_copy(&ty) {
                 let c = self.new_slots(&ty);
@@ -5612,7 +5614,7 @@ impl<'a> Translator<'a> {
                                 self.emit(Inst::ListFree(v[at]));
                             } else if m.mode == ast::Mode::Var {
                                 let index = self.constant(0);
-                                self.writes.push((self.loops.len(), Place::Element { list: v[at], index, start: 0, kinds: scalars(t) }, slots.clone()));
+                                self.writes.push((self.loops.len(), Place::Element { list: v[at], index, start: 0, kinds: scalars(t), width: scalars(t).len() }, slots.clone()));
                             }
                         }
                         self.bind(p, &slots, t);
@@ -5703,7 +5705,7 @@ impl<'a> Translator<'a> {
         let v = self.value(e);
         if self.info.lent.contains(&e.id) {
             let (fun, zero) = (self.int_local(), self.constant(0));
-            self.emit(Inst::ListLoad(fun, v[0], zero, 0));
+            self.emit(Inst::ListLoad(fun, v[0], zero, 0, 0));
             return vec![fun, v[0]];
         }
         let v = self.boxed(e, v, false);
@@ -6362,7 +6364,7 @@ impl<'a> Translator<'a> {
                 match self.info.impls.get(&i).and_then(|ts| ts.iter().position(|t| t == ty)) {
                     Some(k) => {
                         let (zero, tag, number) = (self.constant(0), self.int_local(), self.constant(k as i64));
-                        self.emit(Inst::ListLoad(tag, b, zero, 0));
+                        self.emit(Inst::ListLoad(tag, b, zero, 0, 0));
                         self.emit(Inst::Binary(same, Op::Eq, tag, number, NOWHERE));
                     }
                     // Never put into an `any` of this interface anywhere in the program.
