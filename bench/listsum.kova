@@ -1,0 +1,13 @@
+fn main {
+    var l: List<Int> := []
+    for i in 0..5000000 {
+        l.add(i % 1000)
+    }
+    var total: Int := 0
+    for round in 0..20 {
+        for i in 0..l.length {
+            total += l[i]
+        }
+    }
+    print(total)
+}

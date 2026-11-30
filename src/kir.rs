@@ -216,7 +216,7 @@ enum Helper {
 
 /// For the debugger (`kova debug`): a variable visible at a statement, its slots, and the
 /// function (a `Helper::Look`) that gives its text.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Watch {
     pub name: String,
     pub ty: String,
@@ -243,6 +243,22 @@ pub struct Program {
 }
 
 impl Program {
+    /// The functions written out, one instruction per line (`KOVA_KIR=1 kova build`, for development).
+    pub fn dump(&self) -> String {
+        let mut out = String::new();
+        for (k, f) in self.functions.iter().enumerate() {
+            out += &format!("fn {k} {} (params {}, locals {})\n", f.name, f.nb_params, f.locals.len());
+            for (b, block) in f.blocks.iter().enumerate() {
+                out += &format!("  b{b}:\n");
+                for inst in &block.insts {
+                    out += &format!("    {inst:?}\n");
+                }
+                out += &format!("    -> {:?}\n", block.end);
+            }
+        }
+        out
+    }
+
     /// Puts `p`'s functions before this program's, which keep working: a value made by `p` may
     /// then call its functions by number. Gives how far this program's moved.
     pub fn after(&mut self, p: &Program) -> usize {
@@ -264,7 +280,7 @@ fn extern_order(info: &Info) -> Vec<&String> {
     names
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Function {
     pub name: String,
     /// The parameters are the locals `0..nb_params`.
@@ -275,14 +291,14 @@ pub struct Function {
     pub blocks: Vec<KBlock>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct KBlock {
     pub insts: Vec<Inst>,
     pub end: End,
 }
 
 /// Position in a source file (`file` = its number, 0 = the program's), for runtime error messages.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Debug)]
 pub struct Loc {
     pub file: usize,
     pub line: usize,
@@ -304,7 +320,7 @@ pub fn site_text(files: &[String], packed: i64) -> String {
 /// For an operation that cannot fail (a helper's loop counter).
 const NOWHERE: Loc = Loc { file: 0, line: 0, col: 0 };
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Inst {
     /// A constant; for a float slot, `v` holds the bits of the Float.
     Const(Local, i64),
@@ -695,7 +711,7 @@ pub fn string_op(name: &str) -> Option<StrOp> {
 }
 
 /// A piece of the message of a broken contract.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Piece {
     Text(String),
     /// A text of `locale::RUNTIME` (`contract_values`): translated when the message is written,
@@ -793,7 +809,7 @@ pub enum Op {
     ShiftRight,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum End {
     Jump(BlockId),
     Branch(Local, BlockId, BlockId),
@@ -803,7 +819,7 @@ pub enum End {
 }
 
 /// Runtime errors.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Fault {
     Overflow,
     DivisionByZero,

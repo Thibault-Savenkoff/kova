@@ -1,0 +1,11 @@
+fn main {
+    var m: Map<Int, Int> := []
+    for i in 0..2000000 {
+        m[i % 50000, else 0] := m[i % 50000, else 0] + i
+    }
+    var total: Int := 0
+    for k, v in m {
+        total += v % 1000
+    }
+    print(total)
+}

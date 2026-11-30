@@ -1,0 +1,21 @@
+struct Particle {
+    x: Int
+    v: Int
+}
+
+fn main {
+    var ps: List<Particle> := []
+    for i in 0..1000000 {
+        ps.add(Particle { x := i, v := i % 7 })
+    }
+    for step in 0..30 {
+        for i in 0..ps.length {
+            ps[i].x := ps[i].x + ps[i].v
+        }
+    }
+    var total: Int := 0
+    for p in ps {
+        total += p.x
+    }
+    print(total)
+}

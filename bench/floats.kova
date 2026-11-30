@@ -1,0 +1,9 @@
+fn main {
+    var sum: Float := 0.0
+    var x: Float := 0.0
+    for i in 0..50000000 {
+        x := x + 0.001
+        sum := sum + x * x - x / 3.0
+    }
+    print(sum.round)
+}
