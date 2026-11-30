@@ -23,14 +23,17 @@ jobs:
             timeout 20 ./p_$1.exe > p_$1.out 2>&1; c=$?
             echo "$1: code $c, out: $(head -c 80 p_$1.out | tr '\n' ' ')"
           }
-          try half 'print(0.5)'
-          try third 'print(1.0 / 3.0)'
-          try big 'print(1.0e300)'
-          try tiny 'print(1.0e-300)'
-          for n in 10 300 1020 1030 1070 1074 1075; do
-            try div$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x / 2.0\n    }\n    print(x)"
+          sed '/^\/\/ expect/d' tests/ok/float_powers.kova > fp_all.kova
+          python3 - <<'PY'
+          src = open('fp_all.kova').read().split('\n')
+          # first loop only, second loop only
+          a = [l for l in src]
+          i1 = next(i for i,l in enumerate(a) if 'x := 1.0' in l and i > 4)
+          open('fp_first.kova','w').write('\n'.join(a[:i1] + ['}', '']))
+          head = a[:4]
+          open('fp_second.kova','w').write('\n'.join(head + a[i1:]))
+          PY
+          for f in fp_all fp_first fp_second; do
+            target/debug/kova build $f.kova -o $f.exe > $f.build 2>&1; echo "$f build code $?: $(head -c 200 $f.build | tr '\n' ' ')"
+            timeout 30 ./$f.exe > $f.out 2>&1; echo "$f: code $? lines $(wc -l < $f.out) last: $(tail -n 1 $f.out)"
           done
-          for n in 1020 1023 1024 1025; do
-            try mul$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x * 2.0\n    }\n    print(x)"
-          done
-          try inf 'print(1.0e308 * 10.0)'
