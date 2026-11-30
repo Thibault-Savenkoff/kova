@@ -21,8 +21,8 @@ jobs:
             printf 'fn main {\n%b\n}\n' "$2" > p_$1.kova
             target/debug/kova build p_$1.kova -o p_$1.exe >/dev/null 2>&1
             timeout 20 ./p_$1.exe > p_$1.out 2>&1; c=$?
-            echo "$1: code $c, out: $(head -c 80 p_$1.out | tr '\n' ' ')"
+            echo "$1: code $c, out: $(head -c 200 p_$1.out | tr '\n' ' ')"
           }
-          for n in 21 22 23 24 25 26 27 28 29 50 75 100 125 150 175 200 225 250 300 350 400 450 500 550 600 650 700 750 800 850 900 950 1000 1025 1050 1071 1072 1073 1074 1075; do
+          for n in 23 24 25; do
             try v$n "    var x: Float := 1.0\n    for i in 1..=$n {\n        x := x / 2.0\n    }\n    print(x)"
           done

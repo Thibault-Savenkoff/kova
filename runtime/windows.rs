@@ -889,6 +889,17 @@ extern "system" fn on_exception(pointers: *const *const u32) -> i32 {
     if unsafe { **pointers } == 0xC000_00FD {
         crate::stack_full();
     }
+    // PROBE (temporary): say which exception and where, then go on as before.
+    let record = unsafe { *pointers } as *const u64;
+    let (code, at) = unsafe { (**pointers, *record.add(2)) };
+    let mut line = *b"exception 0x00000000 at 0x0000000000000000\n";
+    for i in 0..8 {
+        line[19 - i] = b"0123456789abcdef"[((code >> (4 * i)) & 15) as usize];
+    }
+    for i in 0..16 {
+        line[41 - i] = b"0123456789abcdef"[((at >> (4 * i)) & 15) as usize];
+    }
+    write(2, &line);
     0
 }
 
