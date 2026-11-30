@@ -40,3 +40,6 @@ object = { version = "0.40", default-features = false, features = ["read_core", 
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ios)", "cfg(mobile)"] }
+
+[patch.crates-io]
+cranelift-codegen = { path = "vendor/cranelift-codegen" }
