@@ -307,6 +307,10 @@ fn in_parallel(files: &[PathBuf], check: impl Fn(&PathBuf, &mut Vec<String>) + S
 /// `f` under `kova run`, then built and run: the same output, as its `// expect:` lines say.
 fn check_program(f: &PathBuf, tmp: &Path, failures: &mut Vec<String>) {
     let name = test_name(&f);
+    // `KOVA_TRACE=1`: each program's name when it starts, to find the one a system hangs on.
+    if std::env::var_os("KOVA_TRACE").is_some() {
+        eprintln!("trace: {name}");
+    }
     let source = std::fs::read_to_string(&f).unwrap();
     let expected = Expected {
         output: expectations(&source, "expect"),
