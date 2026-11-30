@@ -9,7 +9,7 @@ use std::path::Path;
 
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::types::{F64, I32, I64};
-use cranelift_codegen::ir::{AbiParam, ArgumentPurpose, Block, BlockArg, FuncRef, GlobalValue, InstBuilder, MemFlagsData, Signature, StackSlotData, StackSlotKind, TrapCode, Value};
+use cranelift_codegen::ir::{AbiParam, ArgumentPurpose, Block, BlockArg, FuncRef, GlobalValue, InstBuilder, InstructionData, MemFlagsData, Signature, StackSlotData, StackSlotKind, TrapCode, Value};
 use cranelift_codegen::isa::{CallConv, TargetFrontendConfig};
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Variable};
@@ -493,7 +493,13 @@ fn make_object(p: &Program, files: &[String], lang: Option<usize>, triple: targe
     }
     // A function returning many values (big tuple): Cranelift stores them in memory.
     flags.set("enable_multi_ret_implicit_sret", "true")?;
-    let isa = cranelift_codegen::isa::lookup(triple)?.finish(settings::Flags::new(flags))?;
+    // x86-64: SSE4.1 (every processor since 2008) makes `floor`/`ceil`/`trunc` one instruction
+    // instead of a library call, which also kept values of a float loop on the stack.
+    let mut isa = cranelift_codegen::isa::lookup(triple.clone())?;
+    if triple.architecture == target_lexicon::Architecture::X86_64 {
+        isa.enable("has_sse41")?;
+    }
+    let isa = isa.finish(settings::Flags::new(flags))?;
     // One section per function, so that the linker drops the unused ones (`--gc-sections`).
     let mut builder = ObjectBuilder::new(isa, "kova", default_libcall_names())?;
     builder.per_function_section(true);
@@ -1519,9 +1525,16 @@ impl Generator<'_> {
             Op::Minus => self.b.ins().fsub(a, b),
             Op::Times => self.b.ins().fmul(a, b),
             Op::Div => {
-                let zero = self.b.ins().f64const(0.0);
-                let by_zero = self.b.ins().fcmp(FloatCC::Equal, b, zero); // true for -0.0 too
-                self.fault_if(by_zero, Fault::DivisionByZero, loc);
+                // A divisor written in the program (`x / 3.0`) is known: no test, no spill around it.
+                let known = self.b.func.dfg.value_def(b).inst().and_then(|i| match self.b.func.dfg.insts[i] {
+                    InstructionData::UnaryIeee64 { imm, .. } => Some(f64::from_bits(imm.bits()) != 0.0),
+                    _ => None,
+                });
+                if known != Some(true) {
+                    let zero = self.b.ins().f64const(0.0);
+                    let by_zero = self.b.ins().fcmp(FloatCC::Equal, b, zero); // true for -0.0 too
+                    self.fault_if(by_zero, Fault::DivisionByZero, loc);
+                }
                 self.b.ins().fdiv(a, b)
             }
             Op::Eq => compare(self, FloatCC::Equal),
