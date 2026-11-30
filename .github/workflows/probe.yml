@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [03cac7d, fa935ab, 7d64a7c, a248e9b, c54574f, 40433ad, 51faa80]
+        ref: [03cac7d540b490b4b6d41335440e3d7f55ea2055, fa935ab9d01d3d4c316dfdb1450e6ac6501649c9, 7d64a7c521a806b3a9e09f67c39f318c23f67e85, a248e9be1b9ef9bc76502263c7b06611c1050541, c54574f03df5b7e25b3cd17a4f838d9a46be47ec, 40433adce8780ad05fa220a5a6fc3b07c6f5de8f, 51faa801f0f1d5019798f361d61033fa5c3886a6]
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
