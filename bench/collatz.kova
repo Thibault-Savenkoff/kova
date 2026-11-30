@@ -1,0 +1,21 @@
+fn main {
+    var best: Int := 0
+    var best_n: Int := 0
+    for start in 1..3000000 {
+        var n: Int := start
+        var steps: Int := 0
+        while n != 1 {
+            if n % 2 = 0 {
+                n := n / 2
+            } else {
+                n := 3 * n + 1
+            }
+            steps += 1
+        }
+        if steps > best {
+            best := steps
+            best_n := start
+        }
+    }
+    print("{best_n} {best}")
+}

@@ -1,0 +1,19 @@
+fn main {
+    let n: Int := 20000000
+    var flags: List<Bool> := []
+    for i in 0..=n {
+        flags.add(true)
+    }
+    var count: Int := 0
+    for i in 2..=n {
+        if flags[i] {
+            count += 1
+            var j: Int := i * i
+            while j <= n {
+                flags[j] := false
+                j += i
+            }
+        }
+    }
+    print(count)
+}
