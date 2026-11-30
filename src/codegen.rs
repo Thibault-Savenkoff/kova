@@ -650,7 +650,7 @@ fn make_object(p: &Program, files: &[String], lang: Option<usize>, triple: targe
         let lists = rt.lists.map(|id| module.declare_func_in_func(id, b.func));
         let math = module.declare_func_in_func(rt.math, b.func);
         let callbacks = trampolines.iter().map(|(&g, (id, ..))| (g, module.declare_func_in_func(*id, b.func))).collect();
-        Generator { b, vars: vec![], types: f.locals.clone(), call_conv, rt_fault, fail, strings, lists, math, externs: &p.externs, system, abi, c_structs: &p.c_structs, callbacks }.function(f, &refs, rt_print, config);
+        Generator { b, vars: vec![], types: f.locals.clone(), call_conv, rt_fault, fail, strings, lists, math, externs: &p.externs, system, abi, c_structs: &p.c_structs, callbacks, deferred: None }.function(f, &refs, rt_print, config);
         module.define_function(ids[i], &mut ctx)?;
         module.clear_context(&mut ctx);
     }
@@ -752,6 +752,53 @@ struct Generator<'a> {
     c_structs: &'a [Vec<crate::types::CType>],
     /// The trampolines C calls back, by the number of the function each one calls.
     callbacks: HashMap<usize, FuncRef>,
+    /// While the two sides of an `if` are both computed (`converted`): the errors they would stop
+    /// the program with, kept to be raised only if their side is the one taken.
+    deferred: Option<Vec<(Value, Fault, Loc)>>,
+}
+
+/// The local an instruction writes, if it is one of those an `if` may have computed
+/// ahead (`if_conversion`).
+fn assigned(inst: &Inst) -> Option<Local> {
+    match inst {
+        Inst::Const(d, _) | Inst::Copy(d, _) | Inst::Not(d, _) | Inst::Neg(d, ..) | Inst::Binary(d, ..) | Inst::FBinary(d, ..) | Inst::FNeg(d, _) => Some(*d),
+        _ => None,
+    }
+}
+
+/// Can block `k`, ending on a branch to `yes` or `no`, have its `if` computed without jumping?
+/// The join block it gives: each side is a few harmless instructions reached only from `k` and
+/// ending on a jump there (a side may be the join itself: an `if` with no `else`).
+fn if_conversion(f: &Function, preds: &[usize], k: usize, yes: usize, no: usize) -> Option<usize> {
+    let side = |s: usize| -> Option<usize> {
+        let b = &f.blocks[s];
+        let End::Jump(join) = b.end else { return None };
+        let mut constants: HashMap<Local, i64> = HashMap::new();
+        let harmless = b.insts.len() <= 8
+            && preds[s] == 1
+            && s > k
+            && b.insts.iter().all(|i| match i {
+                Inst::Const(d, v) => {
+                    constants.insert(*d, *v);
+                    true
+                }
+                // A division by a number known to be neither 0 nor -1 cannot stop the program.
+                Inst::Binary(_, Op::Div | Op::Rem, _, divisor, _) => matches!(constants.get(divisor), Some(v) if *v != 0 && *v != -1),
+                Inst::Binary(..) | Inst::Copy(..) | Inst::Not(..) | Inst::Neg(..) | Inst::FNeg(..) => true,
+                Inst::FBinary(_, op, ..) => *op != Op::Div,
+                _ => false,
+            });
+        harmless.then_some(join)
+    };
+    if yes == no {
+        return None;
+    }
+    match (side(yes), side(no)) {
+        (Some(a), Some(b)) if a == b && a != k && a != yes && a != no => Some(a),
+        (Some(a), _) if a == no => Some(no),
+        (_, Some(b)) if b == yes => Some(yes),
+        _ => None,
+    }
 }
 
 /// How the processor's C passes a struct by value.
@@ -838,10 +885,50 @@ impl Generator<'_> {
         }
         b.ins().jump(blocks[0], &[]);
 
+        let mut preds = vec![0usize; f.blocks.len()];
+        for block in &f.blocks {
+            match block.end {
+                End::Jump(a) => preds[a] += 1,
+                End::Branch(_, a, b) => {
+                    preds[a] += 1;
+                    preds[b] += 1;
+                }
+                _ => {}
+            }
+        }
+        // How often each local is named: a local named only inside the two sides of an `if` is
+        // theirs alone, and needs no value afterwards (`converted`).
+        let mut mentions = vec![0usize; f.locals.len()];
+        for block in &f.blocks {
+            for inst in &block.insts {
+                crate::inline::locals(&mut inst.clone(), &mut |l| mentions[*l] += 1);
+            }
+            match &block.end {
+                End::Branch(c, ..) => mentions[*c] += 1,
+                End::Return(v) => v.iter().for_each(|&l| mentions[l] += 1),
+                _ => {}
+            }
+        }
+        let mut gone = vec![false; f.blocks.len()];
         for (k, block) in f.blocks.iter().enumerate() {
+            if gone[k] {
+                continue;
+            }
             self.b.switch_to_block(blocks[k]);
             for inst in &block.insts {
                 self.inst(inst, refs, rt_print);
+            }
+            // `if c { a := x } else { a := y }` on small, harmless blocks: both are computed and
+            // `select` chooses, which the processor does without a jump to guess.
+            if let End::Branch(c, yes, no) = block.end {
+                if let Some(join) = if_conversion(f, &preds, k, yes, no) {
+                    let side = |s: usize| (s != join).then(|| &f.blocks[s]);
+                    self.converted(c, side(yes), side(no), &mentions, refs, rt_print);
+                    gone[yes] |= yes != join;
+                    gone[no] |= no != join;
+                    self.b.ins().jump(blocks[join], &[]);
+                    continue;
+                }
             }
             let b = &mut self.b;
             match &block.end {
@@ -865,6 +952,69 @@ impl Generator<'_> {
         self.b.finalize(config);
     }
 
+    /// The two sides of an `if` (one may be missing), both computed here, then each local either
+    /// of them changes takes the value of the side taken. A side's error is kept for `fault_if`
+    /// to raise only when that side is the one taken.
+    fn converted(&mut self, c: Local, yes: Option<&KBlock>, no: Option<&KBlock>, mentions: &[usize], refs: &[FuncRef], rt_print: FuncRef) {
+        let cond = self.read(c);
+        let cond = self.b.ins().icmp_imm_s(IntCC::NotEqual, cond, 0);
+        let not_cond = self.b.ins().bxor_imm_s(cond, 1);
+        let mut changed: Vec<Local> = vec![];
+        let mut inside = vec![0usize; mentions.len()];
+        for block in [yes, no].into_iter().flatten() {
+            for inst in &block.insts {
+                crate::inline::locals(&mut inst.clone(), &mut |l| inside[*l] += 1);
+            }
+        }
+        for block in [yes, no].into_iter().flatten() {
+            for inst in &block.insts {
+                if let Some(d) = assigned(inst) {
+                    // Named nowhere else: nobody reads it after the `if`.
+                    if !changed.contains(&d) && inside[d] < mentions[d] {
+                        changed.push(d);
+                    }
+                }
+            }
+        }
+        let before: Vec<Value> = changed.iter().map(|&l| self.read(l)).collect();
+        let mut sides: Vec<Vec<Value>> = vec![];
+        let mut errors = vec![];
+        for (block, taken) in [(yes, cond), (no, not_cond)] {
+            self.deferred = Some(vec![]);
+            for inst in block.into_iter().flat_map(|b| &b.insts) {
+                self.inst(inst, refs, rt_print);
+            }
+            errors.push((taken, self.deferred.take().unwrap()));
+            sides.push(changed.iter().map(|&l| self.read(l)).collect());
+            for (&l, &v) in changed.iter().zip(&before) {
+                self.b.def_var(self.vars[l], v);
+            }
+        }
+        // One test for all the errors of the sides; which one it was is found only if there is one.
+        let mut raised: Vec<(Value, Fault, Loc)> = vec![];
+        for (taken, later) in errors {
+            for (flag, fault, loc) in later {
+                raised.push((self.b.ins().band(flag, taken), fault, loc));
+            }
+        }
+        if let Some((first, _, _)) = raised.first().copied() {
+            let any = raised[1..].iter().fold(first, |any, (flag, ..)| self.b.ins().bor(any, *flag));
+            let (slow, next) = (self.b.create_block(), self.b.create_block());
+            self.b.set_cold_block(slow);
+            self.b.ins().brif(any, slow, &[], next, &[]);
+            self.b.switch_to_block(slow);
+            for (flag, fault, loc) in raised {
+                self.fault_if(flag, fault, loc);
+            }
+            self.b.ins().trap(TrapCode::unwrap_user(1));
+            self.b.switch_to_block(next);
+        }
+        for (k, &l) in changed.iter().enumerate() {
+            let v = self.b.ins().select(cond, sides[0][k], sides[1][k]);
+            self.b.def_var(self.vars[l], v);
+        }
+    }
+
     fn read(&mut self, l: Local) -> Value {
         self.b.use_var(self.vars[l])
     }
@@ -880,6 +1030,10 @@ impl Generator<'_> {
     }
 
     fn fault_if(&mut self, cond: Value, fault: Fault, loc: Loc) {
+        if let Some(later) = &mut self.deferred {
+            later.push((cond, fault, loc));
+            return;
+        }
         let b = &mut self.b;
         let (fault_block, next) = (b.create_block(), b.create_block());
         b.set_cold_block(fault_block);

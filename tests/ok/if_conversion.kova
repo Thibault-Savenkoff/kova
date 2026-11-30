@@ -1,0 +1,42 @@
+// Small `if`s are computed without a jump; an error in the side not taken must not happen, and
+// one in the side taken must still stop the program at the right line.
+fn pick(n: Int) -> Int {
+    var r: Int := 0
+    if n % 2 = 0 {
+        r := n / 2
+    } else {
+        r := 3 * n + 1
+    }
+    return r
+}
+
+fn clamp(x: Int, low: Int, high: Int) -> Int {
+    var r: Int := x
+    if x < low {
+        r := low
+    }
+    if x > high {
+        r := high
+    }
+    return r
+}
+
+fn main {
+    print(pick(10))
+    print(pick(7))
+    // 3 * n + 1 overflows here, but the side taken is the even one: no error.
+    print(pick(9223372036854775806))
+    print(clamp(5, 0, 3))
+    print(clamp(-5, 0, 3))
+    print(clamp(2, 0, 3))
+    print(pick(9223372036854775807))
+}
+// expect: 5
+// expect: 22
+// expect: 4611686018427387903
+// expect: 3
+// expect: 0
+// expect: 2
+// code: 101
+// stderr: error: integer overflow
+// stderr: if_conversion.kova:8:16

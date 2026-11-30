@@ -12,7 +12,7 @@ const LARGEST: usize = 20_000;
 const ROUNDS: usize = 2;
 
 /// Each local an instruction reads or writes.
-fn locals(inst: &mut Inst, f: &mut impl FnMut(&mut Local)) {
+pub(crate) fn locals(inst: &mut Inst, f: &mut impl FnMut(&mut Local)) {
     match inst {
         Inst::Const(a, _) | Inst::FuncRef(a, _) | Inst::Callback(a, ..) | Inst::Text(a, _) | Inst::Free(a) | Inst::ListNew(a, _) | Inst::ListFree(a) | Inst::Exit(a) | Inst::FaultIf(a, ..) => f(a),
         Inst::Print { value, .. } => f(value),
