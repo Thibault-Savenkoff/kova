@@ -28,14 +28,9 @@ jobs:
           try big 'print(1.0e300)'
           try tiny 'print(1.0e-300)'
           for n in 10 300 1020 1030 1070 1074 1075; do
-            try div$n "var x: Float := 1.0
-for i in 1..=$n { x := x / 2.0 }
-print(x)"
+            try div$n "var x: Float := 1.0; for i in 1..=$n { x := x / 2.0 }; print(x)"
           done
           for n in 1020 1023 1024 1025; do
-            try mul$n "var x: Float := 1.0
-for i in 1..=$n { x := x * 2.0 }
-print(x)"
+            try mul$n "var x: Float := 1.0; for i in 1..=$n { x := x * 2.0 }; print(x)"
           done
-          try inf 'let z: Float := 0.0
-print(1.0e308 * 10.0)'
+          try inf 'print(1.0e308 * 10.0)'
