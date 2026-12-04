@@ -489,7 +489,7 @@ fn main {
           ],
         },
         task: T('Add up the numbers in `words`; a text that is not a number counts as 0. Expected: `14`.', 'Additionne les nombres de `words` ; un texte qui n’est pas un nombre compte pour 0. Attendu : `14`.'),
-        starter: K`fn main {
+        starter: T(K`fn main {
     let words: List<String> := ["4", "x", "10"]
     var total: Int := 0
     for w in words {
@@ -497,7 +497,15 @@ fn main {
     }
     print(total)
 }
-`,
+`, K`fn main {
+    let words: List<String> := ["4", "x", "10"]
+    var total: Int := 0
+    for w in words {
+        // ajoute chaque nombre à total
+    }
+    print(total)
+}
+`),
         solution: K`fn main {
     let words: List<String> := ["4", "x", "10"]
     var total: Int := 0
@@ -740,10 +748,13 @@ fn main {
           ],
         },
         task: T('The keyboard types `Ada`, an empty line, then `Grace`. Greet each name with `Hello, Ada!`, and ignore empty lines. Expected: `Hello, Ada!` then `Hello, Grace!`.', 'Le clavier tape `Ada`, une ligne vide, puis `Grace`. Salue chaque prénom avec `Bonjour, Ada !`, et ignore les lignes vides. Attendu : `Bonjour, Ada !` puis `Bonjour, Grace !`.'),
-        starter: K`fn main {
+        starter: T(K`fn main {
     // read the lines until there are no more
 }
-`,
+`, K`fn main {
+    // lis les lignes jusqu’à ce qu’il n’y en ait plus
+}
+`),
         solution: T(
           K`fn main {
     while true {
@@ -868,7 +879,7 @@ fn main {
           ],
         },
         task: T('`Shape` and `Square` are written. Write the struct `Rect`, with the fields `width` and `height` (both `Int`), that follows `Shape`. Expected: `16`, then `10`.', '`Shape` et `Square` sont écrites. Écris la struct `Rect`, avec les champs `width` et `height` (tous deux `Int`), qui suit `Shape`. Attendu : `16`, puis `10`.'),
-        starter: K`interface Shape {
+        starter: T(K`interface Shape {
     fn area(self) -> Int
 }
 
@@ -886,7 +897,25 @@ fn main {
     print(Square { side := 4 }.area)
     print(Rect { width := 2, height := 5 }.area)
 }
-`,
+`, K`interface Shape {
+    fn area(self) -> Int
+}
+
+struct Square : Shape {
+    side: Int
+
+    fn area(self) -> Int {
+        return self.side * self.side
+    }
+}
+
+// écris Rect ici
+
+fn main {
+    print(Square { side := 4 }.area)
+    print(Rect { width := 2, height := 5 }.area)
+}
+`),
         solution: K`interface Shape {
     fn area(self) -> Int
 }
@@ -1050,14 +1079,21 @@ fn main {
           ],
         },
         task: T('Write the generic `first_or<T>(l, fallback)`: the first element of the list `l`, or a copy of `fallback` when the list is empty. Expected: `4`, then `none`.', 'Écris la fonction générique `first_or<T>(l, fallback)` : le premier élément de la liste `l`, ou une copie de `fallback` quand la liste est vide. Attendu : `4`, puis `none`.'),
-        starter: K`// write first_or here
+        starter: T(K`// write first_or here
 
 fn main {
     let empty: List<String> := []
     print(first_or([4, 5], 0))
     print(first_or(empty, "none"))
 }
-`,
+`, K`// écris first_or ici
+
+fn main {
+    let empty: List<String> := []
+    print(first_or([4, 5], 0))
+    print(first_or(empty, "none"))
+}
+`),
         solution: K`fn first_or<T>(l: List<T>, fallback: T) -> T {
     return l.first else fallback.clone
 }
@@ -1110,13 +1146,19 @@ fn main {
           ],
         },
         task: T('Give every `String` a method `shout`, which gives its text in capitals followed by `!` (`to_upper` makes capitals). Expected: `HELLO!`, then `KOVA!`.', 'Donne à tout `String` une méthode `shout`, qui donne son texte en majuscules suivi de `!` (`to_upper` met en majuscules). Attendu : `HELLO!`, puis `KOVA!`.'),
-        starter: K`// write the extension here
+        starter: T(K`// write the extension here
 
 fn main {
     print("hello".shout)
     print("kova".shout)
 }
-`,
+`, K`// écris l’extension ici
+
+fn main {
+    print("hello".shout)
+    print("kova".shout)
+}
+`),
         solution: K`extend String {
     fn shout(self) -> String {
         return "{self.to_upper}!"
@@ -1332,13 +1374,19 @@ fn main {
           ],
         },
         task: T('Count how many different numbers `numbers` holds, with a `Set`. Expected: `3`.', 'Compte combien de nombres différents contient `numbers`, avec un `Set`. Attendu : `3`.'),
-        starter: K`fn main {
+        starter: T(K`fn main {
     let numbers: List<Int> := [3, 1, 3, 2, 1, 3]
     var seen: Set<Int> := Set[]
     // put every number in seen
     print(seen.length)
 }
-`,
+`, K`fn main {
+    let numbers: List<Int> := [3, 1, 3, 2, 1, 3]
+    var seen: Set<Int> := Set[]
+    // mets chaque nombre dans seen
+    print(seen.length)
+}
+`),
         solution: K`fn main {
     let numbers: List<Int> := [3, 1, 3, 2, 1, 3]
     var seen: Set<Int> := Set[]
@@ -1384,11 +1432,15 @@ fn main {
           ],
         },
         task: T('How many days from 30 November 2026 to Christmas, 25 December 2026? Print the number. Expected: `25`.', 'Combien de jours entre le 30 novembre 2026 et Noël, le 25 décembre 2026 ? Affiche le nombre. Attendu : `25`.'),
-        starter: K`fn main {
+        starter: T(K`fn main {
     let start: Date := Date.year(2026) month(11) day(30)
     // the days until Christmas
 }
-`,
+`, K`fn main {
+    let start: Date := Date.year(2026) month(11) day(30)
+    // les jours jusqu’à Noël
+}
+`),
         solution: K`fn main {
     let start: Date := Date.year(2026) month(11) day(30)
     let christmas: Date := Date.year(2026) month(12) day(25)
@@ -1580,10 +1632,13 @@ fn main {
           ],
         },
         task: T('The module `geometry` is there. Import it, then print the area and the perimeter of a 3 by 4 rectangle, using its functions. Expected: `12`, then `14`.', 'Le module `geometry` est là. Importe-le, puis affiche l’aire et le périmètre d’un rectangle de 3 sur 4, avec ses fonctions. Attendu : `12`, puis `14`.'),
-        starter: K`// import geometry, then use it
+        starter: T(K`// import geometry, then use it
 fn main {
 }
-`,
+`, K`// importe geometry, puis utilise-le
+fn main {
+}
+`),
         solution: K`import geometry
 
 fn main {
