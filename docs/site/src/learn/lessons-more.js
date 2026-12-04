@@ -202,6 +202,31 @@ fn main {
     validate(3)
 }`, run: true },
             'Two ways out, as the help says. `match` it, or write `?` after the call: inside a function that itself returns `Nothing or String`, that passes the failure on, and the next line runs only when the call worked.',
+            { code: K`fn in_stock(n: Int) -> Nothing or String {
+    if n > 5 {
+        return err("only 5 left")
+    }
+    return ok
+}
+
+fn order(n: Int) -> Nothing or String {
+    in_stock(n)?
+    print("order for {n} sent")
+    return ok
+}
+
+fn show(r: Nothing or String) {
+    match r {
+        ok => print("done")
+        err(why) => print(why)
+    }
+}
+
+fn main {
+    show(order(2))
+    show(order(9))
+}`, run: true },
+            '`order(2)`: the check works, so `?` does nothing and the next line runs. `order(9)`: the check fails, so `?` leaves `order` at once with that error: nothing is sent. There is no value to keep, so the call stands alone on its line, and no `if` is needed: `?` is the test. (This result is not an optional: it is never compared with `none`.) A function may check several things this way, one line each.',
           ],
           fr: [
             'Certaines opérations ne rendent rien quand elles marchent : elles vérifient, enregistrent, envoient. Elles peuvent quand même échouer. Leur résultat est `Nothing or E` : « rien, ou une erreur `E` ». En cas de succès, elles écrivent un simple `ok`.',
@@ -230,6 +255,31 @@ fn main {
     validate(3)
 }`, run: true },
             'Deux issues, comme le dit l’aide. Le `match`, ou un `?` après l’appel : dans une fonction qui rend elle-même `Nothing or String`, il transmet l’échec, et la ligne suivante ne s’exécute que si l’appel a marché.',
+            { code: K`fn in_stock(n: Int) -> Nothing or String {
+    if n > 5 {
+        return err("il n’en reste que 5")
+    }
+    return ok
+}
+
+fn order(n: Int) -> Nothing or String {
+    in_stock(n)?
+    print("commande de {n} envoyée")
+    return ok
+}
+
+fn show(r: Nothing or String) {
+    match r {
+        ok => print("fait")
+        err(why) => print(why)
+    }
+}
+
+fn main {
+    show(order(2))
+    show(order(9))
+}`, run: true },
+            '`order(2)` : la vérification marche, `?` ne fait rien et la ligne suivante s’exécute. `order(9)` : la vérification échoue, `?` quitte `order` aussitôt avec cette erreur : rien n’est envoyé. Il n’y a aucune valeur à garder, donc l’appel reste seul sur sa ligne, et aucun `if` n’est nécessaire : `?` fait le test. (Ce résultat n’est pas un optionnel : on ne le compare jamais à `none`.) Une fonction peut vérifier plusieurs choses ainsi, une par ligne.',
           ],
         },
         task: T('`positive` and `even` are written. Write `validate(n)`: it passes on the first failure with `?`, and gives `ok` when both checks pass. Expected: `valid`, then `-2 is not positive`, then `3 is not even`.', '`positive` et `even` sont écrites. Écris `validate(n)` : elle transmet le premier échec avec `?`, et rend `ok` quand les deux vérifications passent. Attendu : `valide`, puis `-2 n’est pas positif`, puis `3 n’est pas pair`.'),
