@@ -455,6 +455,7 @@ fn main {
     print(double("x"))
 }`, run: true },
             'A block after `else` must end by leaving, otherwise `n` would have no value on that path.',
+            'Which one? If you have a value to use instead, write it right after `else`: one line, no block. Leave only when there is none. And remember that `return` leaves the **whole function**, even from inside a loop; it gives a result back, it is not needed to change a variable.',
           ],
           fr: [
             'Parfois une valeur absente ou une erreur n’est pas un problème : on veut juste une valeur par défaut. `else` après un optionnel ou un résultat donne la valeur qu’il contient, ou celle de droite quand il n’y en a pas.',
@@ -486,6 +487,7 @@ fn main {
     print(double("x"))
 }`, run: true },
             'Un bloc après `else` doit finir par quitter, sinon `n` n’aurait pas de valeur sur ce chemin.',
+            'Laquelle choisir ? Si tu as une valeur à utiliser à la place, écris-la juste après `else` : une ligne, sans bloc. Ne quitte que s’il n’y en a pas. Et retiens que `return` quitte **toute la fonction**, même depuis une boucle ; il rend un résultat, on n’en a pas besoin pour modifier une variable.',
           ],
         },
         task: T('Add up the numbers in `words`; a text that is not a number counts as 0. Expected: `14`.', 'Additionne les nombres de `words` ; un texte qui n’est pas un nombre compte pour 0. Attendu : `14`.'),
