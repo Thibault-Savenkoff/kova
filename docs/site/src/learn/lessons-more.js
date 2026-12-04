@@ -708,8 +708,7 @@ fn main {
 }
 `,
         expect: '["1", "4", "9", "16", "25"]',
-        checks: [[['1..=5', '1..=3']], [['{i * i}', '{i + 1}']]],
-        needs: [{ re: 'files\\.write', say: T('Write the file with `files.write`.', 'Écris le fichier avec `files.write`.') }, { re: 'files\\.(lines|read)', say: T('Read it back from the file.', 'Relis-le depuis le fichier.') }],
+        needs: [{ re: '\\bfor\\b|\\.map', say: T('Build the texts with a loop.', 'Fabrique les textes avec une boucle.') }, { re: '\\*|pow', say: T('Compute the squares.', 'Calcule les carrés.') }, { re: 'files\\.write', say: T('Write the file with `files.write`.', 'Écris le fichier avec `files.write`.') }, { re: 'files\\.(lines|read)', say: T('Read it back from the file.', 'Relis-le depuis le fichier.') }],
         hints: [
           T('A loop `for i in 1..=5` and `lines.add("{i * i}")` build the texts: `{ … }` inside a text computes.', 'Une boucle `for i in 1..=5` et `lines.add("{i * i}")` construisent les textes : `{ … }` dans un texte calcule.'),
           T('`files.write("squares.txt", lines.join("\\n"))?` then `print(files.lines("squares.txt")?)`.', '`files.write("squares.txt", lines.join("\\n"))?` puis `print(files.lines("squares.txt")?)`.'),

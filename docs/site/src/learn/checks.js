@@ -3,6 +3,13 @@
 //    changed the same way and run again: the outputs must be the same.
 //  - `lesson.needs`: `{ re, say }`, something the code must contain (a calculation, a `%`).
 // Returns null when everything holds, else what is wrong.
+
+// The learner may space a line otherwise (`let x : Int`): only the words and signs must be there.
+const spaced = (text) =>
+  new RegExp(
+    (text.match(/"[^"]*"|\w+|\S/g) ?? []).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'),
+  );
+
 export async function verify(lesson, code, solution, run, french, pick) {
   for (const n of lesson.needs ?? []) {
     if (!new RegExp(n.re).test(code)) return { kind: 'need', say: pick(n.say) };
@@ -11,8 +18,9 @@ export async function verify(lesson, code, solution, run, french, pick) {
     let mine = code;
     let reference = solution;
     for (const [from, to] of swaps) {
-      if (!mine.includes(from)) return { kind: 'keep', line: from };
-      mine = mine.replace(from, () => to);
+      const found = spaced(from);
+      if (!found.test(mine)) return { kind: 'keep', line: from };
+      mine = mine.replace(found, () => to);
       reference = reference.replace(from, () => to);
     }
     const [a, b] = [await run(mine, { french }), await run(reference, { french })];
