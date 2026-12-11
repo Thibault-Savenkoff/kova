@@ -19,5 +19,8 @@
     "@codemirror/view": "6.44.2",
     "@lezer/highlight": "1.2.5",
     "astro": "7.4.7"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }
