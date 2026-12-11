@@ -193,6 +193,9 @@
     },
     "vscode-languageclient": {
       "minimatch": "^11.0.8"
+    },
+    "vscode-tmgrammar-test": {
+      "glob": "file:../../tests/glob-shim"
     }
   }
 }
