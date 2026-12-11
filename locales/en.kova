@@ -551,6 +551,7 @@ lang en {
     none_needs_type := "`none` needs a type: it goes where an optional (`T?`) is expected"
     none_needs_type_help := "for example `let x: Int? := none`"
     never_none := "`{type}` is never `none`: only an optional can be"
+    never_none_result := "a result is `ok` or `err`, never `none`: `match` it, or write `?` after the call to pass the error on"
     never_none_help := "declare it `{type}?` if it may have no value"
     narrowed_immutable := "`{name}` was compared with `none`: here it is the optional's value, which cannot change"
     narrowed_immutable_help := "to change it, copy the value: `var v: … := {name}`"

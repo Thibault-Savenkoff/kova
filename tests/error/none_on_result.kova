@@ -1,0 +1,10 @@
+// error: help: a result is `ok` or `err`, never `none`: `match` it, or write `?` after the call to pass the error on
+fn positive(n: Int) -> Nothing or String {
+    return ok
+}
+
+fn main {
+    if positive(1) = none {
+        print(1)
+    }
+}

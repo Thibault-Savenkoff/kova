@@ -5902,9 +5902,8 @@ impl Checker<'_> {
                             if matches!(ta, Type::Optional(_) | Type::Error) {
                                 self.types[b.id] = ta;
                             } else {
-                                self.diags.push(
-                                    Diag::new(e.span, t!("never_none", type = ta.text())).help(t!("never_none_help", type = ta.text())),
-                                );
+                                let help = if matches!(ta, Type::Result(..)) { t!("never_none_result") } else { t!("never_none_help", type = ta.text()) };
+                                self.diags.push(Diag::new(e.span, t!("never_none", type = ta.text())).help(help));
                             }
                             return Type::Bool;
                         }
