@@ -17,7 +17,7 @@ use rsa::pkcs8::DecodePrivateKey;
 use rsa::pkcs8::DecodePublicKey;
 use rsa::signature::{SignatureEncoding, Signer};
 use rsa::traits::PublicKeyParts;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -95,7 +95,7 @@ fn blob(magic: u32, content: &[u8]) -> Vec<u8> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn sign_executable(exe: &[u8], id: &str, team: &str, entitlements: &Plist, info: &[u8], resources: &[u8], key: &RsaPrivateKey, leaf: &[u8]) -> Result<Vec<u8>, String> {
+fn sign_executable(exe: &[u8], id: &str, team: &str, entitlements: &Plist, info: &[u8], resources: &[u8], key: &PrivateKey, leaf: &[u8]) -> Result<Vec<u8>, String> {
     let bad = || "not a Mach-O executable".to_string();
     if exe.len() < 32 || le32(exe, 0) != 0xFEED_FACF {
         return Err(bad());
@@ -269,7 +269,7 @@ fn attribute(kind: &[u8], value: &[u8]) -> Vec<u8> {
 }
 
 /// The detached signature of `directory` by `key`, with the chain that vouches for `leaf`.
-fn cms(hash: [u8; 32], key: &RsaPrivateKey, leaf: &[u8]) -> Result<Vec<u8>, String> {
+fn cms(hash: [u8; 32], key: &PrivateKey, leaf: &[u8]) -> Result<Vec<u8>, String> {
     let parts = Certificate::read(leaf).ok_or("unreadable certificate")?;
     let algorithm = tlv(0x30, &cat(&[&oid(&SHA256_OID), &[5, 0]]));
     let plist = format!(
@@ -367,9 +367,9 @@ fn subject_field(cert: &[u8], field: u8) -> Option<String> {
 
 /// The private key and the certificate (DER) that belong together among those of the identity
 /// file and whose certificate the profile lists.
-fn pick_identity(text: &str, profile: &Profile) -> Option<(RsaPrivateKey, Vec<u8>)> {
+fn pick_identity(text: &str, profile: &Profile) -> Option<(PrivateKey, Vec<u8>)> {
     let blocks = pem_blocks(text);
-    let keys: Vec<RsaPrivateKey> = blocks
+    let keys: Vec<PrivateKey> = blocks
         .iter()
         .filter(|(kind, _)| kind.ends_with("PRIVATE KEY"))
         .filter_map(|(kind, body)| {
@@ -377,7 +377,7 @@ fn pick_identity(text: &str, profile: &Profile) -> Option<(RsaPrivateKey, Vec<u8
             if kind == "RSA PRIVATE KEY" {
                 rsa::pkcs1::DecodeRsaPrivateKey::from_pkcs1_pem(&pem).ok()
             } else {
-                RsaPrivateKey::from_pkcs8_pem(&pem).ok()
+                PrivateKey::from_pkcs8_pem(&pem).ok()
             }
         })
         .collect();
@@ -390,7 +390,7 @@ fn pick_identity(text: &str, profile: &Profile) -> Option<(RsaPrivateKey, Vec<u8
             continue;
         }
         let Some(parts) = Certificate::read(&cert) else { continue };
-        let Ok(public) = rsa::RsaPublicKey::from_public_key_der(&parts.public_key) else { continue };
+        let Ok(public) = rsa::PublicKey::from_public_key_der(&parts.public_key) else { continue };
         if let Some(key) = keys.iter().find(|k| k.n() == public.n()) {
             return Some((key.clone(), cert));
         }
