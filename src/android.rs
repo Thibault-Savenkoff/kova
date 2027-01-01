@@ -391,7 +391,7 @@ const COMMON_NAME: [u8; 5] = [0x06, 0x03, 0x55, 0x04, 0x03];
 
 /// The public key, as a certificate holds it.
 fn public_key(key: &SigningKey) -> Vec<u8> {
-    let point = key.verifying_key().to_encoded_point(false);
+    let point = key.verifying_key().to_sec1_point(false);
     der(SEQUENCE, &[&der(SEQUENCE, &[&EC_PUBLIC_KEY, &PRIME256V1]), &der(0x03, &[&[0], point.as_bytes()])])
 }
 
