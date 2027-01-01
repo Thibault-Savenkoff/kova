@@ -678,6 +678,11 @@ pub fn pe(main: &[u8], runtime: &[u8], arm: bool, icon: &[(u32, u32, u16, &[u8])
     let inputs = Inputs::read(main, runtime, true)?;
     let mut r = inputs.reach("kova_start", |_| false)?;
     inputs.sorted(&mut r)?;
+    // Windows has no function named so: it is a helper of Rust's that the runtime lacks, and the
+    // program would die when it starts.
+    if let Some(f) = r.imports.iter().find(|f| f.starts_with('_')) {
+        return Err(format!("the runtime lacks `{f}`"));
+    }
     // The functions grouped by DLL, `kernel32.dll`'s first.
     r.imports.sort_by_key(|f| DLLS.iter().position(|(d, _)| *d == dll(f)));
     let mut dlls: Vec<&str> = r.imports.iter().map(|f| dll(f)).collect();

@@ -100,16 +100,16 @@ fn libm_source() -> PathBuf {
 }
 
 /// A decoder already compiled for this target, newer than its source and than everything it needs, is
-/// kept: only the runtime around it is made again. The compiler's version is in the file name, so a
-/// new Rust never meets an old file.
+/// kept: only the runtime around it is made again. The compiler's version and the options are in the
+/// file name, so a new Rust or a new option never meets an old file.
 fn fresh(file: &Path, source: &Path, rebuilt: bool) -> bool {
     let time = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
     !rebuilt && matches!((time(file), time(source)), (Some(a), Some(b)) if a > b)
 }
 
-fn rustc_tag(rustc: &str) -> String {
+fn rustc_tag(rustc: &str, options: &[&str]) -> String {
     let out = Command::new(rustc).arg("-vV").output().expect("the Rust compiler");
-    let text = String::from_utf8_lossy(&out.stdout);
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &options.join(" ");
     let sum = text.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
     format!("{sum:x}")
 }
@@ -134,10 +134,13 @@ fn compile(rustc: &str, triple: &str, lib: &Path, libm: &Path, out: &Path, varia
         ("android", _) => &["-C", "relocation-model=pic", "--cfg", "android", "--cfg", "mobile"],
         ("ios", _) => &["--cfg", "ios", "--cfg", "mobile"],
         (_, true) => &["-C", "relocation-model=static"],
+        // Since Rust 1.101, atomics there call helpers (`__aarch64_ldadd8_relax`) that come with Rust's
+        // `std`, which the runtime has not: they are written in place instead.
+        _ if triple.starts_with("aarch64-pc-windows") => &["-C", "target-feature=-outline-atomics"],
         _ => &[],
     };
     let codegen = ["-C", "panic=abort", "-C", "opt-level=2", "-C", "codegen-units=1"];
-    let tag = rustc_tag(rustc);
+    let tag = rustc_tag(rustc, &[&codegen[..], model].concat());
     let rlib = out.join(format!("libm-{triple}-{variant}-{tag}.rlib"));
     let mut rebuilt = !fresh(&rlib, libm, false);
     let status = if !rebuilt { None } else { Some(Command::new(rustc)
