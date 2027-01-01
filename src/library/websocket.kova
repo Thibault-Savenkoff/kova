@@ -1,6 +1,7 @@
 // `import websocket`: WebSocket (RFC 6455), a connection that stays open between a web page or a
 // service and a program, written on `net`.
 import net
+import secure
 
 public:
 
@@ -57,7 +58,12 @@ public:
             if size = 126 {
                 size := number(self.need(2)?)
             } else if size = 127 {
-                size := number(self.need(8)?)
+                let long: List<Int> := self.need(8)?
+                // The first bytes alone pass `longest`, and the whole number may not fit an `Int`.
+                size := if (long[0..4].any { b: Int => b != 0 }) { longest + 1 } else { number(long) }
+            }
+            if whole.length + size > longest {
+                return err(Error.BadFrame)
             }
             let mask: List<Int> := if second & 128 != 0 { self.need(4)? } else { [] }
             var body: List<Int> := self.need(size)?
@@ -110,7 +116,7 @@ public:
             }
         }
         if self.client {
-            let mask: List<Int> := [random(0..256), random(0..256), random(0..256), random(0..256)]
+            let mask: List<Int> := chance(4)
             out += mask
             out += masked(data, mask)
         } else {
@@ -141,29 +147,26 @@ public:
 
 // Connects to `ws://host:port/path` or `wss://…`, encrypted.
 fn connect(address: String) -> Socket or Error {
-    let secure: Bool := address.starts_with("wss://")
-    if !secure && !address.starts_with("ws://") {
+    let tls: Bool := address.starts_with("wss://")
+    if !tls && !address.starts_with("ws://") {
         return err(Error.BadAddress(address.clone))
     }
-    let rest: String := address[if secure { 6 } else { 5 }..address.length]
+    let rest: String := address[if tls { 6 } else { 5 }..address.length]
     let cut: Int := rest.find("/") else rest.length
     let place: String := rest[0..cut]
     let path: String := if cut = rest.length { "/" } else { rest[cut..rest.length] }
     let colon: Int? := place.find(":")
     let host: String := if colon = none { place.clone } else { place[0..colon] }
-    let port: Int? := if colon = none { if secure { 443 } else { 80 } } else { place[colon + 1..place.length].to_int }
+    let port: Int? := if colon = none { if tls { 443 } else { 80 } } else { place[colon + 1..place.length].to_int }
     if host.is_empty || port = none {
         return err(Error.BadAddress(address.clone))
     }
-    let opened: net.Link or net.Error := if secure { net.connect_secure(
+    let opened: net.Link or net.Error := if tls { net.connect_secure(
         host,
         port
     ) } else { net.connect(host, port) }
     var link: net.Link := opened?
-    var key: List<Int> := []
-    for k in 0..16 {
-        key.add(random(0..256))
-    }
+    let key: List<Int> := chance(16)
     let asked: String := "GET {path} HTTP/1.1\r\nHost: {place}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key.to_base64}\r\nSec-WebSocket-Version: 13\r\n\r\n"
     link.send(asked)?
     let head: List<String> := headers(var link)?
@@ -190,6 +193,19 @@ fn accept(given: move net.Link) -> Socket or Error {
 }
 
 private:
+
+// The longest message received, in bytes: as for the body of a question to `web.serve`. Without a
+// limit, the other end could fill the memory.
+let longest: Int := 16777216
+
+// `n` bytes that nobody can guess, as the RFC asks.
+fn chance(n: Int) -> List<Int> {
+    var out: List<Int> := []
+    for _ in 0..n {
+        out.add(secure.random(0..256))
+    }
+    return out
+}
 
 // The lines of an HTTP head, up to the empty one.
 fn headers(link: var net.Link) -> List<String> or Error {

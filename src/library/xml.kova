@@ -56,7 +56,7 @@ fn parse(text: String) -> Node or Error {
     if !r.sees("<") {
         return err(r.fail("an element expected"))
     }
-    let root: Node := r.element?
+    let root: Node := r.element(0)?
     r.skip_prolog?
     if r.more {
         return err(r.fail("text after the end of the document"))
@@ -151,7 +151,11 @@ struct Reader {
         return ok(text)
     }
 
-    fn element(var self) -> Node or Error {
+    // `depth`: how many elements are open around it. A text with too many would fill the stack.
+    fn element(var self, depth: Int) -> Node or Error {
+        if depth > 256 {
+            return err(self.fail("more than 256 elements inside each other"))
+        }
         self.at += 1
         var node: Node := Node { name := self.name? }
         while true {
@@ -205,7 +209,7 @@ struct Reader {
                 self.at += 9
                 node.text += self.until("]]>")?
             } else if self.sees("<") {
-                node.children.add(self.element?)
+                node.children.add(self.element(depth + 1)?)
             } else {
                 var piece: String := ""
                 while self.more && !self.sees("<") {
@@ -244,6 +248,10 @@ struct Reader {
                     return err(self.fail("`&{name};` is not a character"))
                 }
                 code := code * if hex { 16 } else { 10 } + value
+                // The last character there is: past it, the number could grow beyond an `Int`.
+                if code > 1114111 {
+                    return err(self.fail("`&{name};` is not a character"))
+                }
             }
             return match code.to_char {
                 none => err(self.fail("`&{name};` is not a character"))

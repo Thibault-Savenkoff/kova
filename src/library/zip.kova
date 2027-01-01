@@ -61,6 +61,9 @@ fn unpack(data: List<Int>) -> List<Entry>? {
             2
         ) + compress.read_little(data, at + 32, 2)
         let local: Int := compress.read_little(data, at + 42, 4)
+        if at + 46 + name_size > data.length {
+            return none
+        }
         let name: String := data[at + 46..at + 46 + name_size].to_text?
         if local + 30 > data.length {
             return none

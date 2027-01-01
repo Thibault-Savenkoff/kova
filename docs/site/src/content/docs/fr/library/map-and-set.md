@@ -22,7 +22,7 @@ Leurs clés peuvent être de n'importe quel type qui se compare avec `=` : nombr
 | `m.is_empty -> Bool` | si la Map n'a aucune entrée. |
 | `m[k] -> V?` | une copie de la valeur de `k`, `none` s'il n'y en a pas. Pour lire une grosse valeur sans la copier, utilise `if v := m[k] { … }` ou `match m[k] { … }` : `v` est alors prêtée, et `m` ne peut pas changer pendant ce temps. |
 | `m[k] := v` | donne à `k` la valeur `v`, en ajoutant la clé si besoin (`m` doit être un `var`). |
-| `m[k, else v]` | la valeur de `k` elle-même, ajoutée avec la valeur `v` si elle manque ; `v` n'est calculé qu'alors. Elle se change sur place : `groups[k, else []].add(x)`, `counts[w, else 0] += 1` (`m` doit être un `var`). |
+| `m[k, else v]` | la valeur de `k` elle-même, ajoutée avec la valeur `v` si elle manque ; `v` n'est calculé qu'alors. Elle se change sur place : `groups[k, else []].add(x)`, `counts[w, else 0] += 1` (`m` doit être un `var`). Pour garder un texte ou une liste ailleurs, donne une copie : `m[k, else v].clone`. |
 | `m[k] else v` | la valeur de `k`, ou `v` s'il n'y en a pas, sans changer `m` (ça marche aussi sur un `let`) : `ages[name] else 0`. À ne pas confondre avec `m[k, else v]`, qui *ajoute* aussi la clé. |
 | `if var v := m[k] { … }` | change la valeur de `k` sur place, s'il y en a une ; `m` est prêtée pendant ce temps. |
 | `m.contains(k: K) -> Bool` | si `k` a une valeur. |

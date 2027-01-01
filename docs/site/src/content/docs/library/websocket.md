@@ -19,7 +19,7 @@ dashboards use, and browsers speak it natively.
 | `websocket.accept(link: move net.Link) -> websocket.Socket or websocket.Error` | answers a client that reached a [`net.Listener`](/library/net/). |
 | `socket.send(text)` | sends a text message. Gives `Nothing or websocket.Error`. |
 | `socket.send_bytes(data: List<Int>)` | sends a binary message. |
-| `socket.receive -> websocket.Message or websocket.Error` | waits for the next message. |
+| `socket.receive -> websocket.Message or websocket.Error` | waits for the next message, of 16 MB at most (`BadFrame` beyond). |
 | `socket.close` | says goodbye and closes the connection. |
 
 A `websocket.Message` is `Text(text)`, `Bytes(data)` or `Closed`, when the other end has left.

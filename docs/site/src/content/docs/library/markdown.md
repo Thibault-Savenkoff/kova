@@ -66,7 +66,7 @@ A `Block` shows as a line of text (`heading 1: Shopping`), so `print(block)` is 
 |---|---|
 | `markdown.blocks(text) -> List<Block>` | the blocks of `text`, in order |
 | `markdown.plain(line) -> String` | `line` without its marks: `**bold** and [a link](x.com)` becomes `bold and a link` |
-| `markdown.inline_html(line) -> String` | `line` as HTML: `**bold**` → `<strong>`, `*stressed*` → `<em>`, `` `code` `` → `<code>`, `[label](address)` → `<a href>` |
+| `markdown.inline_html(line) -> String` | `line` as HTML: `**bold**` → `<strong>`, `*stressed*` → `<em>`, `` `code` `` → `<code>`, `[label](address)` → `<a href>` (`#` for an address such as `javascript:…`, which would run in the page) |
 | `markdown.html(text) -> String` | the whole text as HTML, the items of a list in one `<ul>` or `<ol>` |
 
 The text of a block keeps its marks inside a line, so you choose: `plain` to show it in a place that has no

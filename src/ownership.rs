@@ -284,6 +284,8 @@ impl Owner<'_> {
         let frozen = root.filter(|_| !is_copy(&ty) && m.mode == Mode::Read);
         if let Some(id) = frozen {
             self.looped.push((id, "match_frozen"));
+            // `match m[k]` is no place for `borrow`, yet its cases read the value in the Map.
+            self.pending.push(id);
         }
         let start = self.state.clone();
         let mut end = if m.arms.is_empty() { start.clone() } else { None };
@@ -621,10 +623,17 @@ impl Owner<'_> {
                     Diag::new(e.span, t!("struct_field_move", place = place)).help(t!("field_move_help", place = place)),
                 );
             }
-            // PLAN 2.7.8: an element is borrowed, never moved out (a Map gives a copy).
-            ExprKind::Index(list, i) if !matches!(self.info.types[list.id], Type::Map(..)) && i.range().is_none() => {
+            // PLAN 2.7.8: an element is borrowed, never moved out (`m[k]` of a Map gives a copy, but
+            // `m[k, else v]` is the value itself: given away, it would be freed twice).
+            ExprKind::Index(list, i)
+                if (!matches!(self.info.types[list.id], Type::Map(..)) || matches!(i.kind, ExprKind::KeyElse(..))) && i.range().is_none() =>
+            {
                 self.borrow(e);
                 let place = &self.src[e.span.start..e.span.end];
+                if matches!(i.kind, ExprKind::KeyElse(..)) {
+                    self.diags.push(Diag::new(e.span, t!("map_value_move", place = place)).help(t!("map_value_move_help", place = place)));
+                    return;
+                }
                 let (list, i) = (&self.src[list.span.start..list.span.end], &self.src[i.span.start..i.span.end]);
                 self.diags.push(
                     Diag::new(e.span, t!("index_move", place = place)).help(t!("index_move_help", place = place, list = list, index = i)),
@@ -916,6 +925,10 @@ impl Owner<'_> {
             }
             ExprKind::Index(x, i) => {
                 self.borrow(x);
+                // It adds the key if it is missing: a block that runs on its own copies cannot.
+                if matches!(i.kind, ExprKind::KeyElse(..)) {
+                    self.changes(x);
+                }
                 match i.range() {
                     Some((_, a, b)) => {
                         self.borrow(a);

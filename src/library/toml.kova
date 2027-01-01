@@ -15,7 +15,7 @@ public:
 }
 
 fn to_json(text: String) -> String or Error {
-    var p: Reader := Reader { chars := text.chars, at := 0, line := 1, nodes := [], current := 0 }
+    var p: Reader := Reader { chars := text.chars, at := 0, line := 1, nodes := [], current := 0, depth := 0 }
     p.nodes.add(table)
     p.read_all?
     return ok(p.json(0))
@@ -245,6 +245,8 @@ struct Reader {
     line: Int
     nodes: List<Node>
     current: Int
+    // How many lists and tables are open around the value being read.
+    depth: Int
 
     fn fail(self, message: String) -> Error {
         return Error { line := self.line, message := message.clone }
@@ -471,6 +473,11 @@ struct Reader {
 
     // Reads a value into the node `number`, already there.
     fn value(var self, number: Int) -> Nothing or Error {
+        // A text with too many would fill the stack.
+        if self.depth > 256 {
+            return err(self.fail("more than 256 values inside each other"))
+        }
+        self.depth += 1
         if self.sees('"') || self.sees('\'') {
             let text: String := self.string?
             self.nodes[number].text := quoted(text)
@@ -511,6 +518,7 @@ struct Reader {
         } else {
             self.nodes[number].text := self.scalar?
         }
+        self.depth -= 1
         return ok
     }
 

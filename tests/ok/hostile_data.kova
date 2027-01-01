@@ -1,0 +1,76 @@
+// What someone else wrote may be made to stop the program: each reader answers with its error.
+// expect: err(line 1: more than 256 elements inside each other)
+// expect: true
+// expect: err(line 1: `&#xFFFFFFFFFFFFFFFFFF;` is not a character)
+// expect: err(line 1: more than 256 values inside each other)
+// expect: true
+// expect: true true
+// expect: <p><a href="#">a</a> <a href="#">b</a> <a href="/x?y=a:b">c</a> <a href="HTTPS://d.org">d</a></p>
+// expect: err(the other end sent a frame that is not WebSocket)
+// expect: err(the other end sent a frame that is not WebSocket)
+
+import markdown
+import net
+import threads
+import toml
+import websocket
+import xml
+import zip
+
+fn shown(r: xml.Node or xml.Error) -> String {
+    return match r {
+        ok(_) => "ok"
+        err(e) => "err({e.to_string})"
+    }
+}
+
+fn read_toml(text: String) -> String {
+    return match toml.to_json(text) {
+        ok(_) => "ok"
+        err(e) => "err({e.to_string})"
+    }
+}
+
+// One question to open the WebSocket, then a frame whose size is a lie.
+fn liar(port: Int, frame: List<Int>) -> Nothing or net.Error {
+    var link: net.Link := net.connect("127.0.0.1", port)?
+    link.send("GET / HTTP/1.1\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")?
+    link.send_bytes(frame)?
+    while link.read_line? != none {}
+    return ok
+}
+
+fn hear(listener: net.Listener) -> String or websocket.Error {
+    let link: net.Link := listener.accept?
+    var socket: websocket.Socket := websocket.accept(move link)?
+    let said: websocket.Message or websocket.Error := socket.receive
+    socket.close
+    return match said {
+        ok(_) => ok("ok")
+        err(e) => ok("err({e.to_string})")
+    }
+}
+
+fn main {
+    print(shown(xml.parse("<a>".repeat(100000))))
+    print(shown(xml.parse("<a>".repeat(200) + "</a>".repeat(200))) = "ok")
+    print(shown(xml.parse("<a>&#xFFFFFFFFFFFFFFFFFF;</a>")))
+    print(read_toml("a = " + "[".repeat(100000)))
+    print(read_toml("a = " + "[".repeat(200) + "]".repeat(200)) = "ok")
+    // The size of a name, in the table at the end, goes past the end of the file.
+    var data: List<Int> := zip.pack([zip.Entry { name := "a", data := [1, 2] }])
+    let whole: Bool := zip.unpack(data) != none
+    data[data.length - 22 - 47 + 29] := 255
+    print("{whole} {zip.unpack(data) = none}")
+    print(markdown.html("[a](javascript:alert) [b]( JavaScript:x) [c](/x?y=a:b) [d](HTTPS://d.org)"))
+    let port: Int := random(20000..32000)
+    let listener: net.Listener := net.listen(port)?
+    for size in [[255, 255, 255, 255, 255, 255, 255, 255], [0, 0, 0, 0, 64, 0, 0, 0]] {
+        let lie: threads.Task<Nothing or net.Error> := threads.spawn { liar(
+            port,
+            [130, 255] + size
+        ) }
+        print(hear(listener)?)
+        lie.wait?
+    }
+}

@@ -266,8 +266,7 @@ fn native_test(program: &mut kir::Program, files: &[String], lang: Option<usize>
         return 1;
     }
     let Some(target) = codegen::Target::native() else { fail(t!("extern_no_native", file = files[0])) };
-    let dir = std::env::temp_dir().join(format!("kova-test-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
+    let Some(dir) = new_folder("kova-test") else { fail(t!("extern_no_native", file = files[0])) };
     let exe = dir.join(format!("test{}", target.suffix()));
     let exe = exe.to_string_lossy();
     let mut failed = 0;
@@ -291,13 +290,23 @@ fn native_test(program: &mut kir::Program, files: &[String], lang: Option<usize>
     (failed > 0) as i32
 }
 
+/// A new folder in the temporary one, for this user only. Linux shares `/tmp` between its users: a
+/// folder already there may be someone else's, who could replace the program before it starts.
+fn new_folder(name: &str) -> Option<std::path::PathBuf> {
+    let mut maker = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut maker, 0o700);
+    let paths = (0..100).map(|k| std::env::temp_dir().join(format!("{name}-{}-{k}", std::process::id())));
+    // `create` fails on what exists, a link included.
+    paths.into_iter().find(|p| maker.create(p).is_ok())
+}
+
 fn native_run(program: &kir::Program, files: &[String], lang: Option<usize>, given: &[String], named: Option<String>) -> Option<i32> {
     let target = codegen::Target::native()?;
-    // `kova-run-123/counter`: the program keeps its `header` name or its file's name, which the Dock, the taskbar and
+    // `kova-run-123-0/counter`: the program keeps its `header` name or its file's name, which the Dock, the taskbar and
     // the process list show.
     let temp = std::env::temp_dir();
-    let dir = temp.join(format!("kova-run-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).ok()?;
+    let dir = new_folder("kova-run")?;
     let name = match named {
         Some(n) => n,
         None => std::path::Path::new(files.first()?).file_stem()?.to_string_lossy().into_owned(),

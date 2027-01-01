@@ -85,6 +85,10 @@ private:
     // The connections of the other threads, by `threads.id`.
     // ponytail: a thread that ends leaves its connection open until `close`.
     others: threads.Shared<Map<Int, Pointer>>
+    // After `close`, SQLite has freed the connections: using one would read freed memory.
+    // ponytail: a `close` during another thread's statement is not waited for; count the
+    // statements being run if programs need it.
+    closed: threads.Shared<Bool>
 
 public:
     // Runs one statement that gives no lines: `INSERT`, `UPDATE`, `CREATE TABLE`…
@@ -129,8 +133,16 @@ public:
         }
     }
 
-    // Closes every connection: no thread may use the database after.
+    // Closes every connection: what uses the database after gets an error.
     fn close(self) {
+        let already: Bool := self.closed.change { closed: var Bool =>
+            let before: Bool := closed
+            closed := true
+            before
+        }
+        if already {
+            return
+        }
         for _, db in self.others.read {
             lib.close(db)
         }
@@ -140,6 +152,9 @@ public:
 private:
     // This thread's connection.
     fn link(self) -> Pointer or Error {
+        if self.closed.read {
+            return err(Error.Failed("the database is closed"))
+        }
         let me: Int := threads.id
         if me = self.owner {
             return ok(self.first)
@@ -183,7 +198,8 @@ fn open(path: String) -> Database or Error {
         path := path.clone,
         owner := threads.id,
         first,
-        others := threads.Shared<Map<Int, Pointer>>.new([])
+        others := threads.Shared<Map<Int, Pointer>>.new([]),
+        closed := threads.Shared<Bool>.new(false)
     })
 }
 

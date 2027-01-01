@@ -198,6 +198,9 @@ fn token(name: &str) -> bool {
     !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
 }
 
+/// What proves who asks: meant for one site, never for the one it redirects to.
+const SECRET: [&str; 3] = ["authorization", "cookie", "proxy-authorization"];
+
 /// Asks `r.url` and its redirections.
 pub fn exchange<N: Network>(net: &mut N, r: &Request) -> Result<Answer, Fail> {
     // A line break in a header would let it write other headers.
@@ -207,13 +210,19 @@ pub fn exchange<N: Network>(net: &mut N, r: &Request) -> Result<Answer, Fail> {
     let mut url = r.url.to_string();
     let mut method = r.method.to_string();
     let mut body = r.body.to_vec();
+    let mut headers = r.headers.clone();
     for _ in 0..=10 {
-        let answer = once(net, r, &method, &url, &body)?;
+        let answer = once(net, &headers, r.ms, &method, &url, &body)?;
         let to = answer.headers.iter().find(|(n, _)| n == "location").map(|(_, v)| v.clone());
         let Some(to) = to.filter(|_| r.follow && matches!(answer.status, 301 | 302 | 303 | 307 | 308)) else {
             return Ok(answer);
         };
-        url = resolve(&url, &to).ok_or(Fail::BadAnswer)?;
+        let next = resolve(&url, &to).ok_or(Fail::BadAnswer)?;
+        let (old, new) = (parse_url(&url).ok_or(Fail::BadUrl)?, parse_url(&next).ok_or(Fail::BadUrl)?);
+        if (old.secure, old.port, old.host.to_ascii_lowercase()) != (new.secure, new.port, new.host.to_ascii_lowercase()) {
+            headers.retain(|(n, _)| !SECRET.iter().any(|s| n.eq_ignore_ascii_case(s)));
+        }
+        url = next;
         // As browsers do: after a 303, or a 301 / 302 answering a POST, the next one is a GET.
         if answer.status == 303 || (matches!(answer.status, 301 | 302) && method == "POST") {
             method = "GET".into();
@@ -224,9 +233,9 @@ pub fn exchange<N: Network>(net: &mut N, r: &Request) -> Result<Answer, Fail> {
 }
 
 /// One request and its answer.
-fn once<N: Network>(net: &mut N, r: &Request, method: &str, url: &str, body: &[u8]) -> Result<Answer, Fail> {
+fn once<N: Network>(net: &mut N, headers: &[(&str, &str)], ms: u64, method: &str, url: &str, body: &[u8]) -> Result<Answer, Fail> {
     let u = parse_url(url).ok_or(Fail::BadUrl)?;
-    let theirs = |name: &str| r.headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name));
+    let theirs = |name: &str| headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name));
     let mut request = format!("{method} {} HTTP/1.1\r\nHost: {}\r\n", u.path, u.authority);
     for (name, value) in [("User-Agent", "Kova"), ("Accept", "*/*"), ("Connection", "close")] {
         if !theirs(name) {
@@ -239,12 +248,12 @@ fn once<N: Network>(net: &mut N, r: &Request, method: &str, url: &str, body: &[u
         }
         request += &format!("Content-Length: {}\r\n", body.len());
     }
-    for (name, value) in &r.headers {
+    for (name, value) in headers {
         request += &format!("{name}: {value}\r\n");
     }
     request += "\r\n";
     let request = [request.as_bytes(), body].concat();
-    let mut link = net.open(&u.host, u.port, u.secure, r.ms)?;
+    let mut link = net.open(&u.host, u.port, u.secure, ms)?;
     let read = net.send(&mut link, &request).and_then(|()| read_answer(net, &mut link, method == "HEAD"));
     net.close(link);
     let (status, headers, body) = read?;
@@ -254,11 +263,12 @@ fn once<N: Network>(net: &mut N, r: &Request, method: &str, url: &str, body: &[u
 /// Reads until the answer is complete (its length, its last piece, or the end of the connection).
 fn read_answer<N: Network>(net: &mut N, link: &mut N::Link, head: bool) -> Result<(i64, Vec<(String, String)>, Vec<u8>), Fail> {
     let mut got = Vec::new();
+    let mut pieces = (0, Vec::new());
     let mut buffer = [0u8; 16384];
     loop {
         let n = net.receive(link, &mut buffer)?;
         got.extend_from_slice(&buffer[..n]);
-        match parse_answer(&got, head, n == 0)? {
+        match parse_answer(&got, &mut pieces, head, n == 0)? {
             Some(answer) => return Ok(answer),
             None if n == 0 => return Err(Fail::Broken),
             None => {}
@@ -266,8 +276,8 @@ fn read_answer<N: Network>(net: &mut N, link: &mut N::Link, head: bool) -> Resul
     }
 }
 
-/// The answer in `got`, or `None` if more must come; `closed`: nothing more will.
-fn parse_answer(got: &[u8], head: bool, closed: bool) -> Result<Option<(i64, Vec<(String, String)>, Vec<u8>)>, Fail> {
+/// The answer in `got`, or `None` if more must come; `closed`: nothing more will. `pieces`: see `chunks`.
+fn parse_answer(got: &[u8], pieces: &mut (usize, Vec<u8>), head: bool, closed: bool) -> Result<Option<(i64, Vec<(String, String)>, Vec<u8>)>, Fail> {
     let mut start = 0;
     loop {
         let Some(end) = find(&got[start..], b"\r\n\r\n").map(|e| start + e) else {
@@ -305,10 +315,7 @@ fn parse_answer(got: &[u8], head: bool, closed: bool) -> Result<Option<(i64, Vec
             return Ok(Some((status, headers, Vec::new())));
         }
         if header("transfer-encoding").is_some_and(|t| t.to_ascii_lowercase().contains("chunked")) {
-            return match chunks(rest)? {
-                Some(body) => Ok(Some((status, headers, body))),
-                None => Ok(None),
-            };
+            return Ok(chunks(rest, pieces)?.then(|| (status, headers, core::mem::take(&mut pieces.1))));
         }
         if let Some(length) = header("content-length") {
             let length: usize = length.parse().map_err(|_| Fail::BadAnswer)?;
@@ -320,22 +327,24 @@ fn parse_answer(got: &[u8], head: bool, closed: bool) -> Result<Option<(i64, Vec
 }
 
 /// A body sent in pieces ("chunked"): each piece's size in hexadecimal, its bytes, and a last
-/// piece of size 0. `None` until the last one came.
-fn chunks(mut rest: &[u8]) -> Result<Option<Vec<u8>>, Fail> {
-    let mut body = Vec::new();
+/// piece of size 0. False until the last one came. `done`: how far the pieces were read the last
+/// time and the body so far, so that a long answer is not read again from its start each time.
+fn chunks(all: &[u8], done: &mut (usize, Vec<u8>)) -> Result<bool, Fail> {
     loop {
-        let Some(end) = find(rest, b"\r\n") else { return Ok(None) };
+        let mut rest = &all[done.0..];
+        let Some(end) = find(rest, b"\r\n") else { return Ok(false) };
         let line = core::str::from_utf8(&rest[..end]).map_err(|_| Fail::BadAnswer)?;
         let size = usize::from_str_radix(line.split(';').next().unwrap_or("").trim(), 16).map_err(|_| Fail::BadAnswer)?;
         rest = &rest[end + 2..];
         if size == 0 {
-            return Ok(Some(body));
+            return Ok(true);
         }
-        if rest.len() < size + 2 {
-            return Ok(None);
+        // `size` is what the site says: up to the largest number there is.
+        if rest.len().checked_sub(2).is_none_or(|n| n < size) {
+            return Ok(false);
         }
-        body.extend_from_slice(&rest[..size]);
-        rest = &rest[size + 2..];
+        done.1.extend_from_slice(&rest[..size]);
+        done.0 += end + 2 + size + 2;
     }
 }
 
@@ -752,13 +761,14 @@ fn parse_question(got: &[u8]) -> Result<Option<Question>, Option<i64>> {
     let mut lines = head.split("\r\n");
     let mut words = lines.next().unwrap_or("").split(' ');
     let (Some(method), Some(url), Some(version), None) = (words.next(), words.next(), words.next(), words.next()) else { return Err(Some(400)) };
-    if !token(method) || !url.starts_with('/') || !version.starts_with("HTTP/1.") {
+    // A control character would reach the terminal `serve` writes its lines in.
+    if !token(method) || !url.starts_with('/') || url.contains(char::is_control) || !version.starts_with("HTTP/1.") {
         return Err(Some(400));
     }
     let mut headers: Vec<(String, String)> = Vec::new();
     for line in lines {
         let (name, value) = line.split_once(':').ok_or(Some(400))?;
-        if !token(name) {
+        if !token(name) || value.contains(|c: char| c.is_control() && c != '\t') {
             return Err(Some(400));
         }
         let (name, value) = (name.to_ascii_lowercase(), value.trim_matches([' ', '\t']));
@@ -1071,6 +1081,9 @@ mod tests {
 
     #[test]
     fn failures() {
+        // A piece said to be as long as the largest number there is.
+        let mut net = fake(&["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\nabc"]);
+        assert_eq!(exchange(&mut net, "GET", "http://a/", "", true), Err(Fail::Broken));
         let mut net = fake(&["nonsense\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nshort"]);
         assert_eq!(exchange(&mut net, "GET", "http://a/", "", true), Err(Fail::BadAnswer));
         assert_eq!(exchange(&mut net, "GET", "http://a/", "", true), Err(Fail::Broken));
@@ -1091,13 +1104,32 @@ mod tests {
         let mut net = fake(&["HTTP/1.1 301 Moved\r\nLocation: /again\r\nContent-Length: 0\r\n\r\n"; 11]);
         assert_eq!(exchange(&mut net, "GET", "http://a.org/", "", true), Err(Fail::TooManyRedirects));
     }
+    /// `Authorization` and `Cookie` stay with the site they were meant for.
+    #[test]
+    fn secrets_stay() {
+        let to = |place: &'static str| [place, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"];
+        for (answers, kept) in [
+            (to("HTTP/1.1 302 F\r\nLocation: /b\r\nContent-Length: 0\r\n\r\n"), true),
+            (to("HTTP/1.1 302 F\r\nLocation: http://A.org/b\r\nContent-Length: 0\r\n\r\n"), true),
+            (to("HTTP/1.1 302 F\r\nLocation: http://b.org/\r\nContent-Length: 0\r\n\r\n"), false),
+            (to("HTTP/1.1 302 F\r\nLocation: http://a.org:81/\r\nContent-Length: 0\r\n\r\n"), false),
+            (to("HTTP/1.1 302 F\r\nLocation: https://a.org/\r\nContent-Length: 0\r\n\r\n"), false),
+        ] {
+            let mut net = fake(&answers);
+            let headers = vec![("Authorization", "key"), ("cookie", "id"), ("X-Mine", "1")];
+            super::exchange(&mut net, &Request { method: "GET", url: "http://a.org/", body: b"", headers, follow: true, ms: 0 }).unwrap();
+            let sent = &net.sent[1].2;
+            assert_eq!((sent.contains("Authorization"), sent.contains("cookie"), sent.contains("X-Mine")), (kept, kept, true), "{sent}");
+        }
+    }
+
     #[test]
     fn questions() {
         let read = |text: &'static str| parse_question(text.as_bytes());
         let q = read("POST /books?a=1 HTTP/1.1\r\nHost: x\r\nX-A: 1\r\nx-a: 2\r\nContent-Length: 5\r\n\r\nhello").unwrap().unwrap();
         assert_eq!(q, Question { method: "POST".into(), url: "/books?a=1".into(), headers: vec![("host".into(), "x".into()), ("x-a".into(), "1, 2".into()), ("content-length".into(), "5".into())], body: "hello".into(), data: "hello".as_bytes().to_vec() });
         assert_eq!(read("GET / HTTP/1.1\r\n\r\n").unwrap().unwrap().body, "");
-        for (text, status) in [("GET http://x/ HTTP/1.1\r\n\r\n", 400), ("GET / HTTP/1.1\r\nBad Name: 1\r\n\r\n", 400), ("GET / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n", 501), ("POST / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n", 413)] {
+        for (text, status) in [("GET http://x/ HTTP/1.1\r\n\r\n", 400), ("GET / HTTP/1.1\r\nBad Name: 1\r\n\r\n", 400), ("GET /\x1b]0;x\x07 HTTP/1.1\r\n\r\n", 400), ("GET /\nforged HTTP/1.1\r\n\r\n", 400), ("GET / HTTP/1.1\r\nA: 1\nB: 2\r\n\r\n", 400), ("GET / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n", 501), ("POST / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n", 413)] {
             assert_eq!(read(text), Err(Some(status)), "{text:?}");
         }
         // Not whole yet.

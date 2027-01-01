@@ -1,0 +1,7 @@
+// error: `m["a", else "x"]` is a value of a Map: it cannot be moved out
+fn main {
+    var m: Map<String, String> := []
+    var s: String := ""
+    s := m["a", else "x"]
+    print(s)
+}

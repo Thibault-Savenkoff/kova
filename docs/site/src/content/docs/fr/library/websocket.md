@@ -19,7 +19,7 @@ qu'utilisent les chats et les tableaux de bord en direct, et les navigateurs le 
 | `websocket.accept(link: move net.Link) -> websocket.Socket or websocket.Error` | répond à un client arrivé sur un [`net.Listener`](/fr/library/net/). |
 | `socket.send(text)` | envoie un message texte. Donne `Nothing or websocket.Error`. |
 | `socket.send_bytes(data: List<Int>)` | envoie un message binaire. |
-| `socket.receive -> websocket.Message or websocket.Error` | attend le message suivant. |
+| `socket.receive -> websocket.Message or websocket.Error` | attend le message suivant, de 16 Mo au plus (`BadFrame` au-delà). |
 | `socket.close` | dit au revoir et ferme la connexion. |
 
 Un `websocket.Message` est `Text(text)`, `Bytes(data)` ou `Closed`, quand l'autre bout est parti.

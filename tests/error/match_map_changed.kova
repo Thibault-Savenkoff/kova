@@ -1,0 +1,11 @@
+// error: `m` is being matched: it cannot change or be moved inside its `match`
+fn main {
+    var m: Map<String, String> := ["a" := "x"]
+    match m["a"] {
+        none => print("none")
+        s => {
+            m := []
+            print(s)
+        }
+    }
+}

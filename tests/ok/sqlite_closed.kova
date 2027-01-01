@@ -1,0 +1,17 @@
+// Once closed, SQLite has freed the connection: using it is an error, not freed memory.
+// expect: err(the database is closed)
+// expect: err(the database is closed)
+// expect: end
+
+import sqlite
+
+fn main {
+    let db: sqlite.Database := sqlite.open(":memory:")?
+    let other: sqlite.Database := db.clone
+    other.run("CREATE TABLE t(a)")?
+    other.close
+    print(other.query("SELECT 1"))
+    print(other.run("DROP TABLE t"))
+    db.close
+    print("end")
+}

@@ -66,7 +66,7 @@ Un `Block` s'affiche comme une ligne de texte (`heading 1: Courses`) : `print(bl
 |---|---|
 | `markdown.blocks(text) -> List<Block>` | les blocs de `text`, dans l'ordre |
 | `markdown.plain(line) -> String` | `line` sans ses marques : `**gras** et [un lien](x.com)` devient `gras et un lien` |
-| `markdown.inline_html(line) -> String` | `line` en HTML : `**gras**` → `<strong>`, `*accentué*` → `<em>`, `` `code` `` → `<code>`, `[texte](adresse)` → `<a href>` |
+| `markdown.inline_html(line) -> String` | `line` en HTML : `**gras**` → `<strong>`, `*accentué*` → `<em>`, `` `code` `` → `<code>`, `[texte](adresse)` → `<a href>` (`#` pour une adresse comme `javascript:…`, qui s'exécuterait dans la page) |
 | `markdown.html(text) -> String` | tout le texte en HTML, les éléments d'une liste dans un seul `<ul>` ou `<ol>` |
 
 Le texte d'un bloc garde ses marques à l'intérieur d'une ligne, donc tu choisis : `plain` pour l'afficher là où il

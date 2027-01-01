@@ -37,7 +37,8 @@ fn main {
 questions séparées : « le réseau a-t-il marché ? », c'est le `match` ; « le site est-il
 d'accord ? », c'est le statut.
 
-Les redirections sont suivies, 10 au plus ; `page.url` dit où ça s'est terminé.
+Les redirections sont suivies, 10 au plus ; `page.url` dit où ça s'est terminé. Les en-têtes
+`Authorization` et `Cookie` d'une requête ne sont pas renvoyés à un autre site.
 
 ### `web.Response`
 

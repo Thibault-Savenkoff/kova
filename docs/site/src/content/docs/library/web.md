@@ -36,7 +36,8 @@ fn main {
 what. `err` means there was no answer at all. This keeps the two questions apart: "did the network
 work?" is the `match`, "did the site agree?" is the status.
 
-Redirections are followed, 10 at most; `page.url` says where it ended.
+Redirections are followed, 10 at most; `page.url` says where it ended. The `Authorization` and
+`Cookie` headers of a request are not sent on to another site.
 
 ### `web.Response`
 

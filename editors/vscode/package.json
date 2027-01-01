@@ -125,6 +125,7 @@
       "properties": {
         "kova.path": {
           "type": "string",
+          "scope": "machine",
           "default": "kova",
           "description": "Chemin de l'exécutable `kova` (par défaut : celui du PATH). Recharge la fenêtre après un changement."
         }

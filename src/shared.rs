@@ -1234,7 +1234,8 @@ fn wav_file(samples: &[i16], channels: u16, rate: u32) -> Vec<u8> {
     out.extend_from_slice(&(if mask == 0 { 1u16 } else { 0xFFFE }).to_le_bytes());
     out.extend_from_slice(&channels.to_le_bytes());
     out.extend_from_slice(&rate.to_le_bytes());
-    out.extend_from_slice(&(rate * channels as u32 * 2).to_le_bytes());
+    // A damaged file may say any rate: the system then refuses the sound.
+    out.extend_from_slice(&rate.wrapping_mul(channels as u32 * 2).to_le_bytes());
     out.extend_from_slice(&(channels * 2).to_le_bytes());
     out.extend_from_slice(&16u16.to_le_bytes());
     if mask != 0 {
@@ -1320,7 +1321,7 @@ fn mp4_boxes(data: &[u8]) -> Vec<(&[u8], &[u8])> {
             1 if at + 16 <= data.len() => (16, u64::from_be_bytes(data[at + 8..at + 16].try_into().unwrap()) as usize),
             _ => (8, size),
         };
-        if size < head || at + size > data.len() {
+        if size < head || size > data.len() - at {
             break;
         }
         found.push((&data[at + 4..at + 8], &data[at + head..at + size]));
@@ -2321,6 +2322,60 @@ pub fn ui_describe(text: &str) -> String {
 mod tests {
     use super::*;
 
+
+    /// A damaged sound file is refused or played, and never stops the program.
+    #[test]
+    fn broken_sounds() {
+        let sounds: [&[u8]; 8] = [
+            include_bytes!("../tests/data/tone.mp3"),
+            include_bytes!("../tests/data/tone.flac"),
+            include_bytes!("../tests/data/tone.opus"),
+            include_bytes!("../tests/data/tone.ogg"),
+            include_bytes!("../tests/data/tone.aac"),
+            include_bytes!("../tests/data/tone.m4a"),
+            include_bytes!("../tests/data/tone51.ogg"),
+            include_bytes!("../tests/data/tone51.m4a"),
+        ];
+        // A box of an M4A said to be as long as the largest number there is.
+        let mut long = sounds[5].to_vec();
+        let moov = long.windows(4).position(|w| w == b"moov").unwrap();
+        long.splice(moov - 4..moov + 4, [&[0, 0, 0, 1][..], b"moov", &[255; 8]].concat());
+        assert!(aac_as_wav(&long).is_none());
+        // `KOVA_FUZZ=10000 cargo test --release broken_sounds`: a longer search. (Without
+        // `--release`, `opuscule` stops on additions that are meant to wrap.)
+        let rounds = std::env::var("KOVA_FUZZ").ok().and_then(|n| n.parse().ok()).unwrap_or(4);
+        let threads: Vec<_> = (0..8usize).map(|k| {
+            let sound = sounds[k].to_vec();
+            std::thread::spawn(move || {
+                let mut bad = Vec::new();
+                for seed in 0..rounds {
+                    let mut state = seed * 8 + k as u64 + 1;
+                    let mut next = |n: usize| {
+                        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                        (state >> 33) as usize % n
+                    };
+                    let mut data = sound.clone();
+                    for _ in 0..1 + next(4) {
+                        // Half of the time in the first bytes, which say how the rest is made.
+                        let at = if next(2) == 0 { next(data.len().min(300)) } else { next(data.len()) };
+                        match next(4) {
+                            0 => data[at] = next(256) as u8,
+                            1 => data[at] = 255,
+                            2 => data.truncate(at.max(1)),
+                            _ if data.len() > 1 => drop(data.remove(at)),
+                            _ => {}
+                        }
+                    }
+                    if std::panic::catch_unwind(|| sound_as_wav(&data)).is_err() {
+                        bad.push((k, seed));
+                    }
+                }
+                bad
+            })
+        }).collect();
+        let bad: Vec<_> = threads.into_iter().flat_map(|t| t.join().unwrap()).collect();
+        assert!(bad.is_empty(), "(sound, seed): {bad:?}");
+    }
     #[test]
     fn libraries() {
         assert_eq!(library_files("sqlite3", "linux")[..3], ["libsqlite3.so", "libsqlite3.so.0", "libsqlite3.so.1"]);

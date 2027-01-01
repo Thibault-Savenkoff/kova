@@ -1226,7 +1226,8 @@ pub fn lends<'s>(s: &'s Stmt, info: &Info) -> Option<(&'s Name, &'s Expr)> {
     let part = match &value.kind {
         ExprKind::Field(..) => true,
         ExprKind::Method { receiver, name, args } => args.is_empty() && info.types[receiver.id].is_field(&name.text),
-        ExprKind::Index(list, i) => matches!(info.types[list.id], Type::List(_)) && i.range().is_none(),
+        // `m[k, else v]` is the value in the Map itself, as an element is.
+        ExprKind::Index(list, i) => (matches!(info.types[list.id], Type::List(_)) && i.range().is_none()) || matches!(i.kind, ExprKind::KeyElse(..)),
         _ => false,
     };
     let given = info.wraps[value.id] || info.boxes[value.id].is_some();

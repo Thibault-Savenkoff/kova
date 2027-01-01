@@ -26,7 +26,7 @@ package `libsqlite3-0` or `sqlite-libs`.
 | `db.script(statements)` | runs several statements separated by `;`, none with values. Gives `Nothing or sqlite.Error`. |
 | `db.last_id -> Int` | the number given to the last line this thread inserted. |
 | `db.changes -> Int` | how many lines the last `INSERT`, `UPDATE` or `DELETE` of this thread touched. |
-| `db.close` | closes the database, in every thread. |
+| `db.close` | closes the database, in every thread. Using it afterwards gives an error. |
 | `row.text(name) -> String?` | the column of that name. `none` if it is absent, `NULL` or of another type. |
 | `row.int(name) -> Int?` | the same for an integer. |
 | `row.float(name) -> Float?` | the same for a number; an integer reads as a `Float` too. |

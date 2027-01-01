@@ -169,7 +169,7 @@ fn inline_html(text: String) -> String {
             let size: Int := link
             let label: String := text[(i + 1)..(i + 1 + label_length(text, i))]
             let address: String := text[(i + 3 + label_length(text, i))..(i + size - 1)]
-            out += "<a href=\"{escaped(address)}\">{inline_html(label)}</a>"
+            out += "<a href=\"{escaped(safe(address))}\">{inline_html(label)}</a>"
             i += size
         } else {
             out += escaped(c)
@@ -225,6 +225,21 @@ fn html(source: String) -> String {
 }
 
 private:
+
+// The address of a link, or `#` if it does not lead to a page, a mail or a phone number:
+// `javascript:…` would run in the page that shows a text written by someone else.
+fn safe(address: String) -> String {
+    let cut: Int? := address.find(":")
+    if cut = none {
+        return address.clone
+    }
+    let scheme: String := address[0..cut].trim.to_lower
+    // `a/b:c`, `?q=a:b`, `#a:b`: no scheme, an address of the same site.
+    if scheme.contains("/") || scheme.contains("?") || scheme.contains("#") {
+        return address.clone
+    }
+    return if ["http", "https", "mailto", "tel"].contains(scheme) { address.clone } else { "#" }
+}
 
 fn flush(out: var List<Block>, paragraph: var List<String>) {
     if paragraph.length > 0 {

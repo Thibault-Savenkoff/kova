@@ -1,0 +1,7 @@
+// error: `m` is lent to `s` (line 4) until the end of its block
+fn main {
+    var m: Map<String, String> := []
+    let s: String := m["a", else "x"]
+    m["a"] := "y"
+    print(s)
+}
