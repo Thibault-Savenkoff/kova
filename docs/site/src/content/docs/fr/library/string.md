@@ -108,7 +108,7 @@ quel.
 | `s.to_upper -> String` | `s` en majuscules, lettres accentuées comprises (`"été"` → `"ÉTÉ"`). |
 | `s.to_lower -> String` | `s` en minuscules. |
 | `s.replace(old: String) with(new: String) -> String` | `s` avec chaque `old` remplacé par `new`. `old` ne peut pas être `""`. |
-| `s.repeat(n: Int) -> String` | `s` écrit `n` fois à la suite. |
+| `s.repeat(n: Int) -> String` | `s` écrit `n` fois à la suite. Un texte trop long pour toute mémoire arrête le programme avec une erreur. |
 | `s.wrapped(width: Int) -> String` | `s` coupé en lignes d'au plus `width` caractères, entre les mots. |
 
 ```kova

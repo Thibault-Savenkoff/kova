@@ -180,6 +180,7 @@ lang en {
     extend_instance := "`extend` works on `{name}` as a whole: write `extend {name}`, its methods then use its type parameters"
     for_parts_var := "`for (a, b) in var l` would change copies: write `for x in var l` and use `x.0`, `x.1`"
     fault_closed := "send on a closed channel"
+    fault_too_long := "this text would be too long for the memory"
     fault_deadlock := "every thread is waiting, and nothing can wake them"
     fault_channel_limit := "a channel holds at least 1 value"
     fault_threads_interpreted := "the debugger's console cannot start threads"

@@ -1,0 +1,57 @@
+// `close` during a statement: it ends first, then the connections are freed.
+// expect: 1
+// expect: 2
+// expect: 3
+// expect: err(the database is closed)
+// expect: true
+// expect: 0
+
+import files
+import secure
+import sqlite
+import system
+import threads
+
+// Reads until the database is closed; each answer is whole.
+fn read(db: sqlite.Database) -> Bool {
+    while true {
+        match db.query("SELECT a FROM t") {
+            ok(rows) => if rows.length != 3 {
+                return false
+            }
+            err(e) => return e.to_string = "the database is closed"
+        }
+    }
+    return false
+}
+
+fn main {
+    let path: String := "close_during_{secure.token(8)}.db"
+    let db: sqlite.Database := sqlite.open(path)?
+    db.script("CREATE TABLE t(a); INSERT INTO t VALUES (1), (2), (3)")?
+    db.each("SELECT a FROM t") { row: sqlite.Row =>
+        print(row.int("a") else 0)
+        db.close
+    }?
+    print(db.query("SELECT 1"))
+    var all: Bool := true
+    for round in 0..20 {
+        let shared: sqlite.Database := sqlite.open(path)?
+        var readers: List<threads.Task<Bool>> := []
+        for reader in 0..4 {
+            readers.add(threads.spawn { read(shared) })
+        }
+        system.sleep(0.005)
+        shared.close
+        for r in move readers {
+            all := r.wait && all
+        }
+    }
+    print(all)
+    for end in ["", "-wal", "-shm"] {
+        if files.exists(path + end) {
+            files.remove(path + end)?
+        }
+    }
+    print(db.last_id)
+}

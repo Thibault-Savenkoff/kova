@@ -1,0 +1,12 @@
+// A text no memory can hold: an error at its line, after what was printed before it.
+// expect: before
+// expect: 0
+// code: 101
+// stderr: error: this text would be too long for the memory
+// stderr: text_too_long.kova:11:23
+
+fn main {
+    print("before")
+    print("".repeat(9223372036854775807).length)
+    print("ab".repeat(9223372036854775807).length)
+}

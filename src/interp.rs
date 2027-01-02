@@ -1104,7 +1104,7 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                                 None => -1,
                                 Some((port, l)) => {
                                     crate::web::catch_stop(false);
-                                    heap.listeners.push(Some(crate::http::Server::new(l, log == 0)));
+                                    heap.listeners.push(Some(crate::http::Server::new(l, log == 0, (!everyone).then_some(port))));
                                     let title = match locals[a[2]] {
                                         0 => t!("serving", port = port),
                                         f => t!("serving_files", folder = crate::http::shown_folder(heap.get(f)), port = port),
@@ -1267,7 +1267,7 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                             let bytes = heap.bytes(locals[a[0]]);
                             match locals[a[1]] {
                                 0 => heap.byte_list(crate::deflate::deflate(&bytes)),
-                                1 => crate::deflate::inflate(&bytes, crate::shared::INFLATED).map_or(0, |b| heap.byte_list(b)),
+                                1 => crate::deflate::inflate(&bytes, locals[a[2]].max(0) as usize).map_or(0, |b| heap.byte_list(b)),
                                 _ => crate::deflate::crc32(&bytes) as i64,
                             }
                         }
@@ -1589,11 +1589,11 @@ fn execute(p: &Program, num: usize, args: &[i64], out: &mut dyn Write, files: &[
                         StrOp::CsvWrite => csv_write(heap, locals[a[0]], locals[a[1]], locals[a[2]]),
                         StrOp::Padded | StrOp::PaddedLeft => {
                             let t = crate::shared::padded(s(0), locals[a[1]], matches!(op, StrOp::PaddedLeft), s(2));
-                            heap.make(t)
+                            t.map_or(0, |t| heap.make(t))
                         }
                         StrOp::Repeat => {
-                            let t = s(0).repeat(locals[a[1]].max(0) as usize);
-                            heap.make(t)
+                            let t = crate::shared::repeated(s(0), locals[a[1]]);
+                            t.map_or(0, |t| heap.make(t))
                         }
                         StrOp::Join => {
                             let parts: Vec<String> = heap.list(locals[a[0]]).2.clone().into_iter().map(|w| heap.get(w).to_string()).collect();

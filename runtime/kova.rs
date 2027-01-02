@@ -58,7 +58,8 @@ static MEMORY: sys::Memory = sys::Memory;
 fn panic(info: &core::panic::PanicInfo) -> ! {
     let mut message = Vec::from(&b"Kova runtime: "[..]);
     let _ = core::fmt::write(&mut Sink(&mut message), format_args!("{}\n", info.message()));
-    // Directly: the thread may hold the lock of `OUT`.
+    // Directly: the thread may hold the lock of `OUT`. What `print` left first, as in `stack_full`.
+    sys::write(1, unsafe { &*OUT.value.get() });
     sys::write(2, &message);
     sys::exit(101)
 }
@@ -802,20 +803,20 @@ pub extern "C" fn kova_str_slice(a: i64, from: i64, to: i64) -> i64 {
     new_text(text_of(a).chars().skip(from as usize).take((to - from) as usize).collect::<String>().as_bytes())
 }
 
-/// `s.repeat(n)`: `s` `n` times; nothing for `n` <= 0.
+/// `s.repeat(n)`: `s` `n` times; nothing for `n` <= 0, 0 if it would be too long.
 #[unsafe(no_mangle)]
 pub extern "C" fn kova_str_repeat(a: i64, n: i64) -> i64 {
-    new_text(&bytes(a).repeat(n.max(0) as usize))
+    shared::repeated(text_of(a), n).map_or(0, |t| new_text(t.as_bytes()))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kova_str_padded(a: i64, width: i64, fill: i64) -> i64 {
-    new_text(shared::padded(text_of(a), width, false, text_of(fill)).as_bytes())
+    shared::padded(text_of(a), width, false, text_of(fill)).map_or(0, |t| new_text(t.as_bytes()))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kova_str_padded_left(a: i64, width: i64, fill: i64) -> i64 {
-    new_text(shared::padded(text_of(a), width, true, text_of(fill)).as_bytes())
+    shared::padded(text_of(a), width, true, text_of(fill)).map_or(0, |t| new_text(t.as_bytes()))
 }
 
 #[unsafe(no_mangle)]
@@ -1450,7 +1451,7 @@ pub extern "C" fn kova_listen(port: i64, everyone: i64, folder: i64, log: i64) -
     if log < 2 {
         error(http::banner(port, everyone, &addresses, &said).as_bytes());
     }
-    alloc::boxed::Box::into_raw(alloc::boxed::Box::new(http::Server::<sys::Net>::new(l, log == 0))) as i64
+    alloc::boxed::Box::into_raw(alloc::boxed::Box::new(http::Server::<sys::Net>::new(l, log == 0, (!everyone).then_some(port)))) as i64
 }
 
 /// The end of `serve` (src/kir.rs `StrOp::Unlisten`): every worker has left.
@@ -1981,11 +1982,11 @@ pub extern "C" fn kova_char_test(c: i64, test: i64) -> i64 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn kova_pack(l: i64, kind: i64) -> i64 {
+pub extern "C" fn kova_pack(l: i64, kind: i64, limit: i64) -> i64 {
     let bytes = bytes_of(l);
     match kind {
         0 => byte_list(deflate::deflate(&bytes)),
-        1 => deflate::inflate(&bytes, shared::INFLATED).map_or(0, byte_list),
+        1 => deflate::inflate(&bytes, limit.max(0) as usize).map_or(0, byte_list),
         _ => deflate::crc32(&bytes) as i64,
     }
 }

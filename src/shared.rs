@@ -10,8 +10,9 @@ use alloc::format;
 /// any other character stays. Rust's own `to_uppercase` knows all of Unicode, but its tables
 /// are in `std`, which the runtime does not have.
 pub const PACKINGS: [&str; 3] = ["deflate", "inflate", "crc32"];
-/// The most `data.inflate` gives.
-pub const INFLATED: usize = if usize::BITS > 32 { 1 << (usize::BITS - 32) } else { 1 << 31 };
+/// The most `data.inflate` gives without `at_most(…)`, 256 MB: DEFLATE packs up to 1000 times, so a
+/// small file from someone else could fill the memory. `src/library/{compress,zip}.kova` say the same.
+pub const INFLATED: i64 = 1 << 28;
 
 /// `c.is_letter` and the others: the number of each is what `char_test` receives.
 pub const CHAR_TESTS: [&str; 7] = ["is_letter", "is_digit", "is_space", "is_upper", "is_lower", "to_upper", "to_lower"];
@@ -2771,8 +2772,22 @@ pub fn exit_code(status: i32) -> i64 {
 
 /// `s.padded(width)`: `fill` (its first character, a space if it is empty) after `s` (before it if
 /// `left`) up to `width` characters.
-pub fn padded(s: &str, width: i64, left: bool, fill: &str) -> String {
+/// `None` past `LONGEST`.
+pub fn padded(s: &str, width: i64, left: bool, fill: &str) -> Option<String> {
     let c = fill.chars().next().unwrap_or(' ');
-    let filling: String = core::iter::repeat_n(c, (width.max(0) as usize).saturating_sub(s.chars().count())).collect();
-    if left { filling + s } else { String::from(s) + &filling }
+    let missing = width.saturating_sub(s.chars().count() as i64);
+    let filling = repeated(c.encode_utf8(&mut [0; 4]), missing)?;
+    Some(if left { filling + s } else { String::from(s) + &filling })
+}
+
+/// The longest text `repeat` and `padded` make, in bytes: more fits in no computer's memory, and
+/// asking for it stopped the program with Rust's own message instead of `Fault::TooLong`.
+const LONGEST: i64 = if usize::BITS > 32 { 1 << 40 } else { 1 << 30 };
+
+/// `s.repeat(n)`: nothing for `n` <= 0, `None` past `LONGEST`.
+pub fn repeated(s: &str, n: i64) -> Option<String> {
+    let n = if s.is_empty() { 0 } else { n.max(0) };
+    // In `i64`: a page's `usize` has 32 bits.
+    (s.len() as i64).checked_mul(n).filter(|&size| size <= LONGEST)?;
+    Some(s.repeat(n as usize))
 }

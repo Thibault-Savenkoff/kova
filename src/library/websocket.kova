@@ -179,14 +179,20 @@ fn connect(address: String) -> Socket or Error {
     return ok(Socket { link := link, client := true, waiting := [] })
 }
 
-// Answers a browser or a client on a connection from `net.Listener.accept`.
-fn accept(given: move net.Link) -> Socket or Error {
+// Answers a browser or a client on a connection from `net.Listener.accept`. A browser lets the pages
+// of every site connect, and only says which one asks: a page of another machine than this server's
+// is refused, unless `sites` lists its site (`"https://example.com"`).
+fn accept(given: move net.Link) sites(allowed: List<String> := []) -> Socket or Error {
     var link: net.Link := given
     let head: List<String> := headers(var link)?
     let key: String? := field(head, "sec-websocket-key")
     if key = none {
-        link.send("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")?
-        return err(Error.Refused("not a WebSocket request"))
+        return refused(link, "400 Bad Request", "not a WebSocket request")
+    }
+    let site: String? := field(head, "origin")
+    let host: String := field(head, "host") else ""
+    if site != none && !listed(site, allowed) && !at_home(site, host, link.peer) {
+        return refused(link, "403 Forbidden", "a page of {site}")
     }
     link.send("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {answer(key)}\r\n\r\n")?
     return ok(Socket { link := link, client := false, waiting := [] })
@@ -205,6 +211,51 @@ fn chance(n: Int) -> List<Int> {
         out.add(secure.random(0..256))
     }
     return out
+}
+
+fn refused(link: net.Link, status: String, reason: String) -> Socket or Error {
+    let _: Nothing or net.Error := link.send("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    link.close
+    return err(Error.Refused(reason.clone))
+}
+
+// Is `site`, a page's (`http://localhost:8080`), on the machine it asked for, `host`
+// (`localhost:9000`)? The port may differ: the page often comes from a `web.serve` beside.
+fn at_home(site: String, host: String, peer: String) -> Bool {
+    let start: Int? := site.find("://")
+    if start = none {
+        return false
+    }
+    let (page, _): (String, Bool) := name_and_port(site[start + 3..site.length])
+    let (asked, has_port): (String, Bool) := name_and_port(host)
+    if this_computer(page) && this_computer(asked) {
+        return true
+    }
+    // A name that leads to this very computer, with a port: a site that changed where its name
+    // leads once its page was open (DNS rebinding). A proxy here passes a name without a port.
+    if peer.starts_with("127.") && has_port && !address(asked) {
+        return false
+    }
+    return page = asked
+}
+
+fn listed(site: String, allowed: List<String>) -> Bool {
+    return allowed.any { a: String => a.to_lower = site.to_lower }
+}
+
+fn name_and_port(place: String) -> (String, Bool) {
+    // The port is after the last `:`, and an IPv6 address (`[::1]`) has some of its own.
+    let port: List<String> := place.groups("(:[0-9]+)$") else []
+    let name: String := if port.is_empty { place.clone } else { place[0..place.length - port[0].length] }
+    return (name.to_lower, !port.is_empty)
+}
+
+fn this_computer(name: String) -> Bool {
+    return name = "localhost" || name = "[::1]" || (name.starts_with("127.") && address(name))
+}
+
+fn address(name: String) -> Bool {
+    return name.starts_with("[") || name.matches("[0-9.]+")
 }
 
 // The lines of an HTTP head, up to the empty one.

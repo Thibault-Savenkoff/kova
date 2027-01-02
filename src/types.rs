@@ -836,7 +836,7 @@ pub fn time_exists(v: &[i64]) -> bool {
 }
 
 /// The methods of a `List`, a `Map` and the `String` methods of `string_method`, for the messages and the editor.
-pub const LIST_METHODS: &[&str] = &["length", "add", "remove", "each", "filter", "map", "any", "all", "fold", "sorted", "contains", "find", "get", "take", "skip", "first", "last", "is_empty", "sum", "min", "max", "reversed", "shuffled", "chosen", "mean", "median", "join", "clone", "each workers(…)", "map workers(…)", "to_text", "to_hex", "to_base64", "to_base64url", "sha256", "deflate", "inflate", "crc32"];
+pub const LIST_METHODS: &[&str] = &["length", "add", "remove", "each", "filter", "map", "any", "all", "fold", "sorted", "contains", "find", "get", "take", "skip", "first", "last", "is_empty", "sum", "min", "max", "reversed", "shuffled", "chosen", "mean", "median", "join", "clone", "each workers(…)", "map workers(…)", "to_text", "to_hex", "to_base64", "to_base64url", "sha256", "deflate", "inflate", "inflate at_most(…)", "crc32"];
 pub const MAP_METHODS: &[&str] = &["length", "is_empty", "contains", "remove", "keys", "values", "clone", "each", "filter", "map", "any", "all", "fold"];
 pub const SET_METHODS: &[&str] = &["length", "is_empty", "add", "contains", "remove", "clone", "each", "filter", "map", "any", "all", "fold"];
 pub const STRING_METHODS: &[&str] =
@@ -4240,9 +4240,12 @@ impl Checker<'_> {
                 (vec![], text)
             }
             "deflate" if *elem == Type::Int => (vec![], Type::List(Box::new(Type::Int))),
-            "inflate" if *elem == Type::Int => (vec![], Type::Optional(Box::new(Type::List(Box::new(Type::Int))))),
+            "inflate" | "inflate at_most(…)" if *elem == Type::Int => {
+                let size = if name.text == "inflate" { vec![] } else { vec![(Mode::Read, Type::Int)] };
+                (size, Type::Optional(Box::new(Type::List(Box::new(Type::Int)))))
+            }
             "crc32" if *elem == Type::Int => (vec![], Type::Int),
-            "to_text" | "to_hex" | "to_base64" | "to_base64url" | "sha256" | "deflate" | "inflate" | "crc32" => {
+            "to_text" | "to_hex" | "to_base64" | "to_base64url" | "sha256" | "deflate" | "inflate" | "inflate at_most(…)" | "crc32" => {
                 self.error(name.span, t!("bytes_need_ints", name = name.text, type = Type::List(Box::new(elem.clone())).text()));
                 return Some(Type::Error);
             }
@@ -4259,7 +4262,7 @@ impl Checker<'_> {
                 return Some(Type::Error);
             }
         };
-        if !matches!(name.text.as_str(), "length" | "is_empty" | "to_text" | "to_hex" | "to_base64" | "to_base64url" | "sha256" | "deflate" | "inflate" | "crc32" | "contains" | "find" | "get" | "take" | "skip" | "first" | "last" | "reversed" | "min" | "max" | "sum" | "join" | "to_json" | "to_csv" | "to_csv separator(…)" | "shuffled" | "chosen" | "mean" | "median") {
+        if !matches!(name.text.as_str(), "length" | "is_empty" | "to_text" | "to_hex" | "to_base64" | "to_base64url" | "sha256" | "deflate" | "inflate" | "inflate at_most(…)" | "crc32" | "contains" | "find" | "get" | "take" | "skip" | "first" | "last" | "reversed" | "min" | "max" | "sum" | "join" | "to_json" | "to_csv" | "to_csv separator(…)" | "shuffled" | "chosen" | "mean" | "median") {
             self.changes(receiver, t!("var_method_temporary", name = name.text));
         }
         if params.is_empty() && !args.is_empty() {

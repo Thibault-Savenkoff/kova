@@ -106,7 +106,7 @@ A `String` never changes in place: these methods give a new text and leave `s` a
 | `s.to_upper -> String` | `s` in capitals, accented letters too (`"été"` → `"ÉTÉ"`). |
 | `s.to_lower -> String` | `s` in small letters. |
 | `s.replace(old: String) with(new: String) -> String` | `s` with every `old` replaced by `new`. `old` cannot be `""`. |
-| `s.repeat(n: Int) -> String` | `s` written `n` times one after another. |
+| `s.repeat(n: Int) -> String` | `s` written `n` times one after another. A text too long for any memory stops the program with an error. |
 | `s.wrapped(width: Int) -> String` | `s` cut into lines of at most `width` characters, between words. |
 
 ```kova

@@ -1,0 +1,9 @@
+// expect: -----7
+// code: 101
+// stderr: error: this text would be too long for the memory
+// stderr: padded_too_long.kova:8:22
+
+fn main {
+    print("7".padded_left(6) with("-"))
+    print("é".padded(9223372036854775807).length)
+}

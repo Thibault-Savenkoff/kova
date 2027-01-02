@@ -1,0 +1,68 @@
+// A browser lets the pages of any site connect: only those of this machine are answered.
+// expect: no site: 101
+// expect: http://localhost:8080 at localhost:9000: 101
+// expect: http://localhost:8080 at 127.0.0.1:9000: 101
+// expect: http://[::1]:8080 at localhost:9000: 101
+// expect: https://chat.org at chat.org: 101
+// expect: https://CHAT.org at chat.org: 101
+// expect: http://192.168.1.5:80 at 192.168.1.5:9000: 101
+// expect: https://listed.com at localhost:9000: 101
+// expect: https://evil.com at localhost:9000: 403 WebSocket refused: a page of https://evil.com
+// expect: https://evil.com at evil.com:9000: 403 WebSocket refused: a page of https://evil.com
+// expect: https://chat.org.evil.com at chat.org: 403 WebSocket refused: a page of https://chat.org.evil.com
+// expect: http://127.evil.com at localhost:9000: 403 WebSocket refused: a page of http://127.evil.com
+// expect: https://listed.com.evil.com at localhost:9000: 403 WebSocket refused: a page of https://listed.com.evil.com
+// expect: null at localhost:9000: 403 WebSocket refused: a page of null
+
+import net
+import threads
+import websocket
+
+fn answer(listener: net.Listener) -> String {
+    let link: net.Link or net.Error := listener.accept
+    return match link {
+        err(e) => "{e}"
+        ok(l) => match websocket.accept(move l.clone) sites(["https://listed.com"]) {
+            ok(s) => {
+                var socket: websocket.Socket := s.clone
+                socket.close
+                ""
+            }
+            err(e) => " {e}"
+        }
+    }
+}
+
+fn ask(listener: net.Listener, site: String, host: String) -> Nothing or net.Error {
+    let served: threads.Task<String> := threads.spawn { answer(listener) }
+    var link: net.Link := net.connect("127.0.0.1", listener.port)?
+    let origin: String := if site = "" { "" } else { "Origin: {site}\r\n" }
+    link.send("GET / HTTP/1.1\r\nHost: {host}\r\n{origin}Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")?
+    let first: String := link.read_line? else "cut"
+    let asked: String := if site = "" { "no site" } else { "{site} at {host}" }
+    print("{asked}: {first.words[1]}{served.wait}")
+    link.close
+    return ok
+}
+
+fn main {
+    let listener: net.Listener := net.listen(0)?
+    ask(listener, "", "localhost:9000")?
+    for (site, host) in [
+        ("http://localhost:8080", "localhost:9000"),
+        ("http://localhost:8080", "127.0.0.1:9000"),
+        ("http://[::1]:8080", "localhost:9000"),
+        ("https://chat.org", "chat.org"),
+        ("https://CHAT.org", "chat.org"),
+        ("http://192.168.1.5:80", "192.168.1.5:9000"),
+        ("https://listed.com", "localhost:9000"),
+        ("https://evil.com", "localhost:9000"),
+        ("https://evil.com", "evil.com:9000"),
+        ("https://chat.org.evil.com", "chat.org"),
+        ("http://127.evil.com", "localhost:9000"),
+        ("https://listed.com.evil.com", "localhost:9000"),
+        ("null", "localhost:9000")
+    ] {
+        ask(listener, site, host)?
+    }
+}

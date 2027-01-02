@@ -180,6 +180,7 @@ lang fr {
     extend_instance := "`extend` s'applique à `{name}` en entier : écrivez `extend {name}`, ses méthodes utilisent alors ses paramètres de type"
     for_parts_var := "`for (a, b) in var l` changerait des copies : écrivez `for x in var l` et utilisez `x.0`, `x.1`"
     fault_closed := "envoi sur un canal fermé"
+    fault_too_long := "ce texte serait trop long pour la mémoire"
     fault_deadlock := "tous les threads attendent, et rien ne peut les réveiller"
     fault_channel_limit := "un canal contient au moins 1 valeur"
     fault_threads_interpreted := "la console du débogueur ne peut pas lancer de threads"

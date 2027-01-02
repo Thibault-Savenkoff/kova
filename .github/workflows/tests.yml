@@ -1,8 +1,12 @@
-# The tests on the systems this machine is not: started by hand (`gh workflow run tests.yml`),
-# since a Mac minute counts ten (PLAN Part 4 "Kova without a C compiler").
+# The tests on the systems this machine is not: started by hand (`gh workflow run tests.yml`), and
+# every Monday in the public repository, where minutes are free: a new Rust broke the programs of
+# Windows twice, and nobody had changed Kova. GitHub writes to the owner when a run fails, and
+# stops the weekly runs of a repository that saw no commit for 60 days.
 name: tests
 # Some systems only: `gh workflow run tests.yml -f systems='["windows-latest"]'`.
 on:
+  schedule:
+    - cron: '17 5 * * 1'
   workflow_dispatch:
     inputs:
       systems:
@@ -10,12 +14,16 @@ on:
       # One test only, with its output shown and each program named: `-f filter=ok_programs`.
       filter:
         default: ''
+permissions:
+  contents: read
 jobs:
   test:
+    # In the private repository a Mac minute counts ten.
+    if: github.event_name != 'schedule' || github.repository == 'Thibault-Savenkoff/kova'
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.systems) }}
+        os: ${{ fromJSON(inputs.systems || '["ubuntu-latest", "macos-latest", "windows-latest", "ubuntu-24.04-arm", "macos-15-intel", "windows-11-arm"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -30,6 +38,10 @@ jobs:
           KOVA_LANG: en
           # tests/kova.rs `https`: real sites.
           KOVA_NETWORK: 1
+      # Programs changed at random, others each week: `kova run` and `kova build` must agree. A program
+      # that differs is written whole in the log.
+      - if: runner.os != 'Windows' && inputs.filter == ''
+        run: python3 tests/fuzz/fuzz.py --kova target/debug/kova --seed ${{ github.run_number }} --count 1500 || { tail -n +1 tests/fuzz/found/*; exit 1; }
       # `DateTime.now` reads the last rule of the time zone file (src/shared.rs `local_offset`):
       # the hour must be the one `date` gives, in run and in build.
       - if: runner.os == 'macOS'

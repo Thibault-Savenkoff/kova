@@ -27,7 +27,7 @@ installe le paquet `libsqlite3-0` ou `sqlite-libs`.
 | `db.script(statements)` | exécute plusieurs instructions séparées par `;`, sans valeurs. Donne `Nothing or sqlite.Error`. |
 | `db.last_id -> Int` | le numéro donné à la dernière ligne insérée par ce fil. |
 | `db.changes -> Int` | combien de lignes le dernier `INSERT`, `UPDATE` ou `DELETE` de ce fil a touchées. |
-| `db.close` | ferme la base, dans tous les fils. L'utiliser ensuite donne une erreur. |
+| `db.close` | ferme la base, dans tous les fils, une fois finies les instructions en cours. L'utiliser ensuite donne une erreur. |
 | `row.text(name) -> String?` | la colonne de ce nom. `none` si elle est absente, `NULL` ou d'un autre type. |
 | `row.int(name) -> Int?` | la même chose pour un entier. |
 | `row.float(name) -> Float?` | la même chose pour un nombre ; un entier se lit aussi comme un `Float`. |

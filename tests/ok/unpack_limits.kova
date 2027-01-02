@@ -1,0 +1,44 @@
+// A small file may unpack to a huge one: `at_most` says how much is accepted.
+// expect: true
+// expect: 1000000
+// expect: none
+// expect: none
+// expect: 1000000
+// expect: none
+// expect: 2
+// expect: none
+// expect: none
+// expect: none
+
+import compress
+import zip
+
+fn size(data: List<Int>?) -> Int? {
+    return if data = none { none } else { data.length }
+}
+
+fn count(entries: List<zip.Entry>?) -> Int? {
+    return if entries = none { none } else { entries.length }
+}
+
+fn main {
+    let zeros: List<Int> := "0".repeat(1000000).to_bytes
+    let packed: List<Int> := zeros.deflate
+    print(packed.length < 2000)
+    print(size(packed.inflate at_most(1000000)))
+    print(size(packed.inflate at_most(999999)))
+    print(size(packed.inflate at_most(-1)))
+    let gz: List<Int> := compress.gzip(zeros)
+    print(size(compress.gunzip(gz) at_most(1000000)))
+    print(size(compress.gunzip(gz) at_most(999999)))
+    // The limit is for all the entries together, packed or not.
+    let small: List<Int> := [1, 2, 3]
+    let archive: List<Int> := zip.pack([
+        zip.Entry { name := "a", data := zeros },
+        zip.Entry { name := "b", data := small }
+    ])
+    print(count(zip.unpack(archive) at_most(1000003)))
+    print(count(zip.unpack(archive) at_most(1000002)))
+    print(count(zip.unpack(archive) at_most(999999)))
+    print(count(zip.unpack(archive) at_most(0)))
+}

@@ -670,11 +670,13 @@ pub struct Server<S: Serve> {
     from: Vec<[u8; 4]>,
     /// A line is written for each question answered (`Log.All`).
     pub logs: bool,
+    /// The port, when only this computer may ask: see `stranger`.
+    only_here: Option<u16>,
 }
 
 impl<S: Serve> Server<S> {
-    pub fn new(listener: S::Listener, logs: bool) -> Self {
-        Server { listener, links: Vec::new(), got: Vec::new(), from: Vec::new(), logs }
+    pub fn new(listener: S::Listener, logs: bool, only_here: Option<u16>) -> Self {
+        Server { listener, links: Vec::new(), got: Vec::new(), from: Vec::new(), logs, only_here }
     }
 
     /// The server stopped: its port is free again, the connections not asking yet are closed.
@@ -724,6 +726,10 @@ pub fn next_question<S: Serve>(net: &mut S, server: &mut Server<S>) -> Option<(S
             server.got.remove(i);
             let from = server.from.remove(i);
             match parsed {
+                Ok(Some(q)) if server.only_here.is_some_and(|port| stranger(&q, port)) => {
+                    let text = format!("{}: this server answers only this computer, at http://localhost:{}/", status_text(403), server.only_here.unwrap_or(0));
+                    let _ = net.send(&mut link, &answer_bytes(403, &[("content-type", "text/plain; charset=utf-8")], text.as_bytes()));
+                }
                 Ok(Some(q)) => return Some((link, q, from)),
                 Err(Some(status)) => {
                     let text = status_text(status);
@@ -746,6 +752,22 @@ pub fn next_question<S: Serve>(net: &mut S, server: &mut Server<S>) -> Option<(S
             }
         }
     }
+}
+
+/// A page of `evil.com:8080` can make its own name lead to 127.0.0.1 once it is open (DNS
+/// rebinding): the browser then lets it read what `web.serve(8080)` answers. Its questions carry
+/// that name and, as the page must come from the same port, the server's own port: a proxy of this
+/// computer that passes a site's name along says another port, or none.
+fn stranger(q: &Question, port: u16) -> bool {
+    let Some((_, host)) = q.headers.iter().find(|(n, _)| n == "host") else { return false };
+    let (name, asked) = match host.rsplit_once(':') {
+        Some((name, p)) if !p.ends_with(']') => (name, p.parse().ok()),
+        _ => (host.as_str(), Some(80)),
+    };
+    let name = name.trim_end_matches('.').to_ascii_lowercase();
+    // An address cannot be made to lead elsewhere.
+    let known = name == "localhost" || name.ends_with(".localhost") || name.starts_with('[') || name.parse::<core::net::Ipv4Addr>().is_ok();
+    asked == Some(port) && !known
 }
 
 /// The question in the bytes received so far: `Ok(None)` while it is not whole, or the status
@@ -1136,6 +1158,21 @@ mod tests {
         for text in ["POST / HTTP/1.1\r\nContent-Length: 9\r\n\r\nhi", "GET /", ""] {
             assert_eq!(read(text), Ok(None), "{text:?}");
         }
+    }
+
+    #[test]
+    fn strangers() {
+        let asks = |host: &str| stranger(&parse_question(format!("GET / HTTP/1.1\r\nHost: {host}\r\n\r\n").as_bytes()).unwrap().unwrap(), 8080);
+        for host in ["localhost:8080", "LOCALHOST.:8080", "app.localhost:8080", "127.0.0.1:8080", "[::1]:8080", "[::1]", "x", "example.com", "example.com:443", ""] {
+            assert!(!asks(host), "{host}");
+        }
+        for host in ["evil.com:8080", "evil.com.:8080", "localhost.evil.com:8080", "127.0.0.1.evil.com:8080", "notlocalhost:8080"] {
+            assert!(asks(host), "{host}");
+        }
+        let none = parse_question(b"GET / HTTP/1.0\r\n\r\n").unwrap().unwrap();
+        assert!(!stranger(&none, 80));
+        let plain = parse_question(b"GET / HTTP/1.1\r\nHost: evil.com\r\n\r\n").unwrap().unwrap();
+        assert!(stranger(&plain, 80));
     }
 
     #[test]

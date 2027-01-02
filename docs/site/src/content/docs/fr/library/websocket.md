@@ -71,6 +71,18 @@ echo: hello
 
 Pour servir des navigateurs d'autres ordinateurs, écoute avec `net.listen_network`.
 
+## Quelles pages peuvent se connecter
+
+Un navigateur laisse une page de n'importe quel site se connecter à ton serveur, même s'il n'écoute
+que cet ordinateur. `websocket.accept` répond donc aux pages venues de la même machine que le
+serveur (`http://localhost:8080` pour `ws://localhost:9000`), quel que soit le port, et aux
+programmes qui ne sont pas des navigateurs. Une autre page reçoit un `403`, et `accept` donne
+`Refused`. Nomme les autres sites en qui tu as confiance avec `sites(…)` :
+
+```kova
+websocket.accept(move link) sites(["https://example.com"])
+```
+
 `websocket.Error` a les cas `BadAddress(address)`, `Refused(reason)` quand l'autre bout ne parle pas
 WebSocket, `Network(error)` avec le `net.Error` en dessous, et `BadFrame` quand ce qui arrive n'est
 pas du WebSocket valide. Comme `Network` contient un `net.Error`, `?` convertit l'un en l'autre,

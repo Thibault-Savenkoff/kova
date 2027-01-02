@@ -1307,6 +1307,11 @@ fn server() {
                     }
                 }
             }
+            // A site whose name was made to lead here (DNS rebinding): the program never sees it.
+            let got = ask(port, format!("GET / HTTP/1.1\r\nHost: evil.example:{port}\r\n\r\n").as_bytes());
+            if !got.starts_with("HTTP/1.1 403 Forbidden\n") || got.contains("Hello from Kova") {
+                failures.push(format!("{mode}: a site leading here was answered: {got:?}"));
+            }
             if rounds == 1 {
                 // A connection that says nothing (browsers open some in advance) and one that
                 // stops halfway do not keep the others waiting.

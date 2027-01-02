@@ -10,8 +10,9 @@ fn gzip(data: List<Int>) -> List<Int> {
     return out
 }
 
-// What `gzip` packed; `none` if it is not gzip data or it was damaged.
-fn gunzip(data: List<Int>) -> List<Int>? {
+// What `gzip` packed; `none` if it is not gzip data, it was damaged, or it gives more than
+// `at_most` bytes: 256 MB if nothing is said, as for `data.inflate` (`shared::INFLATED`).
+fn gunzip(data: List<Int>) at_most(size: Int := 268435456) -> List<Int>? {
     if data.length < 18 || data[0] != 31 || data[1] != 139 || data[2] != 8 {
         return none
     }
@@ -34,7 +35,7 @@ fn gunzip(data: List<Int>) -> List<Int>? {
     if at + 8 > data.length {
         return none
     }
-    let unpacked: List<Int> := data[at..data.length - 8].inflate?
+    let unpacked: List<Int> := data[at..data.length - 8].inflate at_most(size)?
     if unpacked.crc32 != read_little(
         data,
         data.length - 8,

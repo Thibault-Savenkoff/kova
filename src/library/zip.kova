@@ -41,8 +41,10 @@ fn pack(entries: List<Entry>) -> List<Int> {
     return out
 }
 
-// The entries of an archive; `none` if it is not one or it was damaged.
-fn unpack(data: List<Int>) -> List<Entry>? {
+// The entries of an archive; `none` if it is not one, it was damaged, or its entries give more than
+// `at_most` bytes in all: 256 MB if nothing is said. In all, since entries may share their bytes.
+fn unpack(data: List<Int>) at_most(size: Int := 268435456) -> List<Entry>? {
+    var left: Int := size
     let end: Int := end_record(data)?
     let count: Int := compress.read_little(data, end + 10, 2)
     var at: Int := compress.read_little(data, end + 16, 4)
@@ -73,14 +75,15 @@ fn unpack(data: List<Int>) -> List<Entry>? {
             local + 26,
             2
         ) + compress.read_little(data, local + 28, 2)
-        if start + packed > data.length {
+        if start + packed > data.length || (method = 0 && packed > left) {
             return none
         }
         let body: List<Int> := data[start..start + packed]
-        let unpacked: List<Int>? := if method = 0 { body } else if method = 8 { body.inflate } else { none }
+        let unpacked: List<Int>? := if method = 0 { body } else if method = 8 { body.inflate at_most(left) } else { none }
         if unpacked = none || unpacked.crc32 != crc {
             return none
         }
+        left -= unpacked.length
         entries.add(Entry { name := name, data := unpacked })
         at += 46 + name_size + extra
     }

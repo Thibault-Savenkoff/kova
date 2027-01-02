@@ -81,6 +81,10 @@ development wants. `web.serve_network(8080) { … }` and `web.serve_files_networ
 let the other computers of the network ask too (the system may first ask you to allow it); the
 server then writes the addresses they can use.
 
+`web.serve` also refuses (`403`) a question that came through the name of a site, such as
+`http://example.com:8080/`: a dishonest site can make its own name lead to your computer, to read
+what your server answers. Use `http://localhost:8080/` or `http://127.0.0.1:8080/`.
+
 ## Several questions at once
 
 `web.serve(8080) workers(8) { … }` answers up to 8 questions at the same time, each on its own

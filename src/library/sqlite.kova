@@ -85,10 +85,9 @@ private:
     // The connections of the other threads, by `threads.id`.
     // ponytail: a thread that ends leaves its connection open until `close`.
     others: threads.Shared<Map<Int, Pointer>>
-    // After `close`, SQLite has freed the connections: using one would read freed memory.
-    // ponytail: a `close` during another thread's statement is not waited for; count the
-    // statements being run if programs need it.
-    closed: threads.Shared<Bool>
+    // After `close`, SQLite frees the connections, and using one would read freed memory: the last
+    // statement being run closes them.
+    use: threads.Shared<Use>
 
 public:
     // Runs one statement that gives no lines: `INSERT`, `UPDATE`, `CREATE TABLE`…
@@ -114,47 +113,87 @@ public:
     // Runs several statements separated by `;`, none with values.
     fn script(self, statements: String) -> Nothing or Error {
         let db: Pointer := self.link?
-        return checked(db, lib.exec(db, statements, none, none, none))
+        let done: Nothing or Error := checked(db, lib.exec(db, statements, none, none, none))
+        self.leave
+        return done
     }
 
     // The number SQLite gave to the last line this thread inserted.
     fn last_id(self) -> Int {
         return match self.link {
-            ok(db) => lib.last_id(db)
-            err(e) => 0
+            ok(db) => {
+                let id: Int := lib.last_id(db)
+                self.leave
+                id
+            }
+            err(_) => 0
         }
     }
 
     // How many lines the last `INSERT`, `UPDATE` or `DELETE` of this thread touched.
     fn changes(self) -> Int {
         return match self.link {
-            ok(db) => lib.changes(db)
-            err(e) => 0
+            ok(db) => {
+                let count: Int := lib.changes(db)
+                self.leave
+                count
+            }
+            err(_) => 0
         }
     }
 
-    // Closes every connection: what uses the database after gets an error.
+    // Closes every connection: what uses the database after gets an error. Statements being run in
+    // other threads, or the one whose `each` calls `close`, end first: the last one closes.
     fn close(self) {
-        let already: Bool := self.closed.change { closed: var Bool =>
-            let before: Bool := closed
-            closed := true
-            before
+        let free: Bool := self.use.change { u: var Use =>
+            let first: Bool := !u.closed
+            u.closed := true
+            first && u.running = 0
         }
-        if already {
-            return
+        if free {
+            self.close_all
         }
+    }
+
+private:
+    fn close_all(self) {
         for _, db in self.others.read {
             lib.close(db)
         }
         lib.close(self.first)
     }
 
-private:
-    // This thread's connection.
+    // This thread's connection, kept open until `leave`. An error needs no `leave`.
     fn link(self) -> Pointer or Error {
-        if self.closed.read {
+        let open: Bool := self.use.change { u: var Use =>
+            if !u.closed {
+                u.running += 1
+            }
+            !u.closed
+        }
+        if !open {
             return err(Error.Failed("the database is closed"))
         }
+        return match self.own {
+            ok(db) => ok(db)
+            err(e) => {
+                self.leave
+                err(e)
+            }
+        }
+    }
+
+    fn leave(self) {
+        let last: Bool := self.use.change { u: var Use =>
+            u.running -= 1
+            u.closed && u.running = 0
+        }
+        if last {
+            self.close_all
+        }
+    }
+
+    fn own(self) -> Pointer or Error {
         let me: Int := threads.id
         if me = self.owner {
             return ok(self.first)
@@ -180,16 +219,21 @@ private:
 
     fn walk(self, statement: String, values: List<Value>, visit: {Row}) -> Nothing or Error {
         let db: Pointer := self.link?
-        var made: Pointer? := none
-        checked(db, lib.prepare(db, statement, -1, var made, none))?
-        if made = none {
-            return ok
-        }
-        let done: Nothing or Error := stepped(db, statement, made, values, visit)
-        lib.finalize(made)
+        let done: Nothing or Error := executed(db, statement, values, visit)
+        self.leave
         return done
     }
 }
+
+private:
+
+// The statements being run on a database, and whether `close` was asked.
+struct Use {
+    running: Int
+    closed: Bool
+}
+
+public:
 
 // Opens a database file, made if missing. `":memory:"` is one that lives until `close`.
 fn open(path: String) -> Database or Error {
@@ -199,7 +243,7 @@ fn open(path: String) -> Database or Error {
         owner := threads.id,
         first,
         others := threads.Shared<Map<Int, Pointer>>.new([]),
-        closed := threads.Shared<Bool>.new(false)
+        use := threads.Shared<Use>.new(Use { running := 0, closed := false })
     })
 }
 
@@ -224,7 +268,13 @@ fn connect(path: String) -> Pointer or Error {
     // got `Busy` now and then under load. A database that cannot (read-only, `:memory:`) keeps
     // its mode.
     if path != ":memory:" && path != "" {
-        let _: Int := lib.exec(made, "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL", none, none, none)
+        let _: Int := lib.exec(
+            made,
+            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL",
+            none,
+            none,
+            none
+        )
     }
     return ok(made)
 }
@@ -235,6 +285,17 @@ fn checked(db: Pointer, code: Int) -> Nothing or Error {
     }
     let message: String := lib.message(db)
     return err(if code = 19 { Error.Constraint(message) } else if code = 5 || code = 6 { Error.Busy(message) } else { Error.Failed(message) })
+}
+
+fn executed(db: Pointer, statement: String, values: List<Value>, visit: {Row}) -> Nothing or Error {
+    var made: Pointer? := none
+    checked(db, lib.prepare(db, statement, -1, var made, none))?
+    if made = none {
+        return ok
+    }
+    let done: Nothing or Error := stepped(db, statement, made, values, visit)
+    lib.finalize(made)
+    return done
 }
 
 // A statement that is not alone would otherwise lose what follows it, silently.

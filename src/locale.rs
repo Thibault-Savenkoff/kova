@@ -87,6 +87,7 @@ pub const RUNTIME: &[&str] = &[
     "gpu_missing",
     "gpu_shader",
     "fault_stack",
+    "fault_too_long",
 ];
 
 /// The texts of `RUNTIME` whose holes the runtime fills (`kova_listen`), written as `{name}`.

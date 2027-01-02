@@ -868,6 +868,8 @@ pub enum Fault {
     ChannelLimit,
     Closed,
     Deadlock,
+    /// `s.repeat(9223372036854775807)`, `s.padded(…)`: see `shared::LONGEST`.
+    TooLong,
 }
 
 /// What `lookup` does with a Map's value.
@@ -907,6 +909,7 @@ impl Fault {
             Fault::ChannelLimit => "fault_channel_limit",
             Fault::Closed => "fault_closed",
             Fault::Deadlock => "fault_deadlock",
+            Fault::TooLong => "fault_too_long",
             Fault::BadKey => "fault_bad_key",
             Fault::PasswordSettings => "fault_password_settings",
         }
@@ -6971,11 +6974,15 @@ impl<'a> Translator<'a> {
                         self.go(End::Jump(after), after);
                         vec![present, x]
                     }
-                    "deflate" | "inflate" | "crc32" => {
+                    "deflate" | "inflate" | "inflate at_most(…)" | "crc32" => {
                         self.only_bytes(list, receiver.span);
-                        let kind = self.constant(crate::shared::PACKINGS.iter().position(|p| *p == name.text).unwrap() as i64);
+                        let kind = self.constant(crate::shared::PACKINGS.iter().position(|p| name.text.starts_with(p)).unwrap() as i64);
+                        let limit = match args.first() {
+                            Some(a) => self.expr1(a),
+                            None => self.constant(crate::shared::INFLATED),
+                        };
                         let (out, zero, present) = (self.int_local(), self.constant(0), self.int_local());
-                        self.emit(Inst::Str(out, StrOp::Pack, vec![list, kind]));
+                        self.emit(Inst::Str(out, StrOp::Pack, vec![list, kind, limit]));
                         match name.text.as_str() {
                             "crc32" => vec![out],
                             "deflate" => {
@@ -7076,7 +7083,14 @@ impl<'a> Translator<'a> {
                         self.emit(Inst::FaultIf(empty, Fault::EmptyText, loc));
                     }
                     let dst = self.int_local();
+                    let long = matches!(op, StrOp::Repeat | StrOp::Padded | StrOp::PaddedLeft);
                     self.emit(Inst::Str(dst, op, vals));
+                    if long {
+                        let (zero, none) = (self.constant(0), self.int_local());
+                        self.emit(Inst::Binary(none, Op::Eq, dst, zero, NOWHERE));
+                        let loc = self.loc(args[0].span);
+                        self.emit(Inst::FaultIf(none, Fault::TooLong, loc));
+                    }
                     match self.ty(e) {
                         Type::Bool => {}
                         ty => self.temps.push((dst, ty)),

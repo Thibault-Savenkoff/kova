@@ -441,7 +441,7 @@ pub fn str_op(op: StrOp) -> (usize, &'static str, usize) {
         StrOp::Cores => (131, "kova_cores", 0),
         StrOp::ThreadId => (140, "kova_thread_id", 0),
         StrOp::Unlisten => (141, "kova_unlisten", 1),
-        StrOp::Pack => (132, "kova_pack", 2),
+        StrOp::Pack => (132, "kova_pack", 3),
         StrOp::Net => (133, "kova_net", 4),
         StrOp::NetBytes => (134, "kova_net_bytes", 5),
         StrOp::UiDialog => (137, "kova_ui_dialog", 3),
